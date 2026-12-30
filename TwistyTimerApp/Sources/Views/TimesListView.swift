@@ -10,7 +10,6 @@ struct TimesListView: View {
     @State private var showUnarchivePrompt = false
     @State private var unarchiveCountText = "5"
     @State private var archivedCount = 0
-    @State private var shareText: String?
 
     private let dateFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -18,143 +17,173 @@ struct TimesListView: View {
         return f
     }()
 
+    private var bestSessionSolveId: Int64? {
+        viewModel.solves
+            .filter { $0.penalty != .dnf && $0.time > 0 }
+            .min(by: { $0.time < $1.time })?.id
+    }
+
     var body: some View {
-        let theme = settings.activeTheme
-
-        VStack(spacing: 10) {
-            // Search & Actions Bar
-            VStack(spacing: 8) {
-                HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass")
-                        .foregroundStyle(theme.cardTextFadedColor)
-                    TextField("Search comments", text: $viewModel.searchComment)
-                        .font(.quicksand(14))
-                        .foregroundStyle(theme.cardTextColor)
-                        .onChange(of: viewModel.searchComment) { _, _ in
-                            viewModel.reloadSolves()
-                        }
-                    if !viewModel.searchComment.isEmpty {
-                        Button {
-                            viewModel.searchComment = ""
-                            viewModel.reloadSolves()
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(theme.cardTextFadedColor)
-                        }
-                    }
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(RoundedRectangle(cornerRadius: 12).fill(theme.cardBgColor))
-
-                HStack(spacing: 8) {
-                    actionChip(icon: "plus", title: "Add", theme: theme) {
-                        viewModel.activeSheet = .addTime
-                    }
-                    if !viewModel.showHistory {
-                        actionChip(icon: "archivebox", title: "Archive", theme: theme) {
-                            showArchiveConfirm = true
-                        }
-                        if settings.showClearButton {
-                            actionChip(icon: "trash", title: "Clear", theme: theme) {
-                                showClearConfirm = true
-                            }
-                        }
-                    }
-                    Spacer()
-
-                    Menu {
-                        Button {
-                            archivedCount = viewModel.countArchivedSolves()
-                            unarchiveCountText = min(5, max(1, archivedCount)).description
-                            showUnarchivePrompt = true
-                        } label: {
-                            Label("Restore from history", systemImage: "arrow.uturn.backward.circle")
-                        }
-
-                        if let ao5 = viewModel.statistics.formatAverageOfN(5, puzzleName: viewModel.headerTitle) {
-                            ShareLink(item: ao5) {
-                                Label("Share Ao5", systemImage: "square.and.arrow.up")
-                            }
-                        }
-                        if let ao12 = viewModel.statistics.formatAverageOfN(12, puzzleName: viewModel.headerTitle) {
-                            ShareLink(item: ao12) {
-                                Label("Share Ao12", systemImage: "square.and.arrow.up")
-                            }
-                        }
-                        if viewModel.statistics.sessionNumSolves > 0 {
-                            ShareLink(item: viewModel.statistics.createHistogram(puzzleName: viewModel.headerTitle)) {
-                                Label("Share Histogram", systemImage: "chart.bar.xaxis")
-                            }
-                        }
-
-                        Divider()
-
-                        Picker("Sort by", selection: $viewModel.sortKey) {
-                            Text("Date").tag(SolveSortKey.date)
-                            Text("Time").tag(SolveSortKey.time)
-                        }
-                        .onChange(of: viewModel.sortKey) { _, _ in viewModel.reloadSolves() }
-
-                        Button {
-                            viewModel.sortAscending.toggle()
-                            viewModel.reloadSolves()
-                        } label: {
-                            Label(
-                                viewModel.sortAscending ? "Ascending" : "Descending",
-                                systemImage: viewModel.sortAscending ? "arrow.up" : "arrow.down"
-                            )
-                        }
-                    } label: {
-                        Image(systemName: "ellipsis.circle")
-                            .font(.system(size: 20))
-                            .foregroundStyle(theme.baseTimerTextColor)
-                            .frame(width: 36, height: 34)
-                    }
-                }
+        VStack(spacing: 0) {
+            Picker("Scope", selection: Binding(
+                get: { viewModel.showHistory },
+                set: { viewModel.setShowHistory($0) }
+            )) {
+                Text("Session").tag(false)
+                Text("History").tag(true)
             }
-            .padding(.horizontal, 12)
-            .padding(.top, 10)
+            .pickerStyle(.segmented)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
 
-            // Solve Grid
             if viewModel.solves.isEmpty {
                 Spacer()
-                VStack(spacing: 10) {
-                    Image(systemName: viewModel.showHistory ? "clock.arrow.circlepath" : "cube.transparent")
-                        .font(.system(size: 46))
-                        .foregroundStyle(theme.baseTimerTextColor.opacity(0.6))
-                    Text(viewModel.showHistory ? "No archived solves yet." : "No solves in this session yet.\nTime a solve to get started!")
-                        .font(.quicksand(15))
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(theme.baseTimerTextColor.opacity(0.8))
-                }
-                .padding()
+                ContentUnavailableView(
+                    viewModel.showHistory ? "No Archived Solves" : "No Solves Yet",
+                    systemImage: viewModel.showHistory ? "clock.arrow.circlepath" : "timer",
+                    description: Text(
+                        viewModel.searchComment.isEmpty
+                        ? (viewModel.showHistory ? "Archive a session to view past solves here." : "Complete a solve on the Timer tab to start tracking.")
+                        : "No solves match \"\(viewModel.searchComment)\"."
+                    )
+                )
                 Spacer()
             } else {
                 ScrollView {
-                    let columns = [GridItem(.adaptive(minimum: 108, maximum: 150), spacing: 8)]
-                    LazyVGrid(columns: columns, spacing: 8) {
+                    let bestId = bestSessionSolveId
+                    let columns = [GridItem(.adaptive(minimum: 104, maximum: 150), spacing: 10)]
+                    LazyVGrid(columns: columns, spacing: 10) {
                         ForEach(viewModel.solves) { solve in
-                            solveCard(solve, theme: theme)
+                            solveCard(solve, isBest: solve.id == bestId)
                         }
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 12)
+                    .padding(16)
+                }
+            }
+        }
+        .background(Color(.systemGroupedBackground))
+        .navigationTitle(viewModel.headerTitle)
+        .navigationBarTitleDisplayMode(.large)
+        .searchable(text: $viewModel.searchComment, prompt: "Search comments")
+        .onChange(of: viewModel.searchComment) { _, _ in
+            viewModel.reloadSolves()
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                if viewModel.isSelectionMode {
+                    Button("Cancel") {
+                        viewModel.isSelectionMode = false
+                        viewModel.selectedSolveIDs.removeAll()
+                    }
+                } else {
+                    Button {
+                        viewModel.activeSheet = .puzzlePicker
+                    } label: {
+                        Text(viewModel.currentCategory)
+                            .font(.subheadline.weight(.medium))
+                    }
+                }
+            }
+
+            ToolbarItem(placement: .topBarTrailing) {
+                if viewModel.isSelectionMode {
+                    Button(role: .destructive) {
+                        viewModel.deleteSelectedSolves()
+                    } label: {
+                        Label("Delete (\(viewModel.selectedSolveIDs.count))", systemImage: "trash")
+                    }
+                    .disabled(viewModel.selectedSolveIDs.isEmpty)
+                } else {
+                    HStack(spacing: 12) {
+                        Button {
+                            viewModel.activeSheet = .addTime
+                        } label: {
+                            Image(systemName: "plus")
+                        }
+                        .accessibilityLabel("Add Solve")
+
+                        Menu {
+                            Button {
+                                viewModel.isSelectionMode = true
+                            } label: {
+                                Label("Select Solves", systemImage: "checkmark.circle")
+                            }
+
+                            if !viewModel.showHistory {
+                                Button {
+                                    showArchiveConfirm = true
+                                } label: {
+                                    Label("Archive Session", systemImage: "archivebox")
+                                }
+                            }
+
+                            Button {
+                                archivedCount = viewModel.countArchivedSolves()
+                                unarchiveCountText = min(5, max(1, archivedCount)).description
+                                showUnarchivePrompt = true
+                            } label: {
+                                Label("Restore from History", systemImage: "arrow.uturn.backward.circle")
+                            }
+
+                            if !viewModel.showHistory && settings.showClearButton {
+                                Button(role: .destructive) {
+                                    showClearConfirm = true
+                                } label: {
+                                    Label("Clear Session", systemImage: "trash")
+                                }
+                            }
+
+                            Divider()
+
+                            if let ao5 = viewModel.statistics.formatAverageOfN(5, puzzleName: viewModel.headerTitle) {
+                                ShareLink(item: ao5) {
+                                    Label("Share Ao5", systemImage: "square.and.arrow.up")
+                                }
+                            }
+                            if let ao12 = viewModel.statistics.formatAverageOfN(12, puzzleName: viewModel.headerTitle) {
+                                ShareLink(item: ao12) {
+                                    Label("Share Ao12", systemImage: "square.and.arrow.up")
+                                }
+                            }
+                            if viewModel.statistics.sessionNumSolves > 0 {
+                                ShareLink(item: viewModel.statistics.createHistogram(puzzleName: viewModel.headerTitle)) {
+                                    Label("Share Histogram", systemImage: "chart.bar.xaxis")
+                                }
+                            }
+
+                            Divider()
+
+                            Picker("Sort By", selection: $viewModel.sortKey) {
+                                Text("Date").tag(SolveSortKey.date)
+                                Text("Time").tag(SolveSortKey.time)
+                            }
+                            .onChange(of: viewModel.sortKey) { _, _ in viewModel.reloadSolves() }
+
+                            Button {
+                                viewModel.sortAscending.toggle()
+                                viewModel.reloadSolves()
+                            } label: {
+                                Label(
+                                    viewModel.sortAscending ? "Order: Ascending" : "Order: Descending",
+                                    systemImage: viewModel.sortAscending ? "arrow.up" : "arrow.down"
+                                )
+                            }
+                        } label: {
+                            Image(systemName: "ellipsis.circle")
+                        }
+                        .accessibilityLabel("More Options")
+                    }
                 }
             }
         }
         .alert("Archive Session?", isPresented: $showArchiveConfirm) {
-            Button("Move to History") {
-                viewModel.archiveCurrentSession()
-            }
+            Button("Move to History") { viewModel.archiveCurrentSession() }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("All solves in this session will be moved to history so you can start a fresh session.")
         }
         .alert("Clear Session?", isPresented: $showClearConfirm) {
-            Button("Delete All", role: .destructive) {
-                viewModel.clearCurrentSession()
-            }
+            Button("Delete All", role: .destructive) { viewModel.clearCurrentSession() }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("This will permanently delete all solves in the current session.")
@@ -173,67 +202,63 @@ struct TimesListView: View {
         }
     }
 
-    private func actionChip(icon: String, title: String, theme: AppTheme, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 4) {
-                Image(systemName: icon)
-                    .font(.system(size: 12, weight: .bold))
-                Text(title)
-                    .font(.quicksand(12.5, bold: true))
-            }
-            .foregroundStyle(theme.cardTextColor)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(Capsule().fill(theme.cardBgColor.opacity(0.95)))
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func solveCard(_ solve: Solve, theme: AppTheme) -> some View {
+    private func solveCard(_ solve: Solve, isBest: Bool) -> some View {
         let isSelected = viewModel.selectedSolveIDs.contains(solve.id)
         let timeLabel: String = {
             if solve.penalty == .dnf { return "DNF" }
             let base = TimeFormatter.convertTimeToString(solve.time)
             return solve.penalty == .plusTwo ? "\(base)+" : base
         }()
+        let timeColor: Color = {
+            switch solve.penalty {
+            case .dnf: return .red
+            case .plusTwo: return .orange
+            default: return isBest ? .green : .primary
+            }
+        }()
         let date = Date(timeIntervalSince1970: Double(solve.date) / 1000.0)
 
-        return VStack(spacing: 4) {
-            HStack {
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 4) {
                 Text(dateFormatter.string(from: date))
-                    .font(.quicksand(10))
-                    .foregroundStyle(theme.cardTextFadedColor)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
                 Spacer()
+                if isBest {
+                    Image(systemName: "star.fill")
+                        .font(.system(size: 9))
+                        .foregroundStyle(.yellow)
+                }
                 if !solve.comment.isEmpty {
                     Image(systemName: "text.bubble.fill")
                         .font(.system(size: 9))
-                        .foregroundStyle(theme.itemListActionColor)
+                        .foregroundStyle(.secondary)
                 }
                 if isSelected {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 12))
-                        .foregroundStyle(theme.itemListActionColor)
+                        .font(.system(size: 13))
+                        .foregroundStyle(Color.accentColor)
                 }
             }
+
             Text(timeLabel)
-                .font(.quicksand(18, bold: true))
-                .monospacedDigit()
-                .foregroundStyle(solve.penalty == .dnf ? Color.red : theme.cardTextColor)
+                .font(.system(size: 19, weight: .bold, design: .rounded).monospacedDigit())
+                .foregroundStyle(timeColor)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(isSelected ? theme.itemListSelectedBgColor : theme.cardBgColor)
-                .shadow(color: .black.opacity(0.08), radius: 3, y: 1)
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(isSelected ? Color.accentColor.opacity(0.14) : Color(.secondarySystemGroupedBackground))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(isSelected ? theme.itemListActionColor : .clear, lineWidth: 2)
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(isSelected ? Color.accentColor : .clear, lineWidth: 2)
         )
+        .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .onTapGesture {
             if viewModel.isSelectionMode {
                 toggleSelection(solve.id)
@@ -241,20 +266,38 @@ struct TimesListView: View {
                 viewModel.activeSheet = .solveDetail(solve)
             }
         }
-        .onLongPressGesture {
-            if !viewModel.isSelectionMode {
-                viewModel.isSelectionMode = true
+        .contextMenu {
+            Button { viewModel.updateSolve(solve.applyingPenalty(.none)) } label: {
+                Label("OK (No Penalty)", systemImage: "checkmark")
             }
-            toggleSelection(solve.id)
+            Button { viewModel.updateSolve(solve.applyingPenalty(.plusTwo)) } label: {
+                Label("+2 Penalty", systemImage: "plus.circle")
+            }
+            Button { viewModel.updateSolve(solve.applyingPenalty(.dnf)) } label: {
+                Label("DNF", systemImage: "xmark.circle")
+            }
+            Divider()
+            Button {
+                var updated = solve
+                updated.isHistory.toggle()
+                viewModel.updateSolve(updated)
+            } label: {
+                Label(
+                    solve.isHistory ? "Move to Session" : "Move to History",
+                    systemImage: solve.isHistory ? "arrow.uturn.backward.circle" : "archivebox"
+                )
+            }
+            Button(role: .destructive) {
+                viewModel.deleteSolve(id: solve.id)
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
         }
     }
 
     private func toggleSelection(_ id: Int64) {
         if viewModel.selectedSolveIDs.contains(id) {
             viewModel.selectedSolveIDs.remove(id)
-            if viewModel.selectedSolveIDs.isEmpty {
-                viewModel.isSelectionMode = false
-            }
         } else {
             viewModel.selectedSolveIDs.insert(id)
         }

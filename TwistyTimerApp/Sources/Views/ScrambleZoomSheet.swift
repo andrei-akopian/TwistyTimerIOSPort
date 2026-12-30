@@ -10,7 +10,7 @@ struct ScrambleZoomSheet: View {
         NavigationStack {
             VStack(spacing: 24) {
                 Text(viewModel.currentScramble)
-                    .font(.quicksand(19, bold: true))
+                    .font(.system(.title3, design: .monospaced).weight(.semibold))
                     .multilineTextAlignment(.center)
                     .textSelection(.enabled)
                     .padding(.horizontal)

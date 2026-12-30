@@ -2,92 +2,133 @@ import SwiftUI
 import TwistyTimerCore
 
 struct SettingsView: View {
-    @Environment(\.dismiss) private var dismiss
     @Bindable var viewModel: AppViewModel
     @Bindable var settings: AppSettings
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section("Inspection") {
-                    Toggle("WCA Inspection", isOn: $settings.inspectionEnabled)
-                    if settings.inspectionEnabled {
-                        Stepper("Inspection time: \(settings.inspectionTime)s", value: $settings.inspectionTime, in: 5...60)
-                        Toggle("Inspection alerts (8s / 12s)", isOn: $settings.inspectionAlertEnabled)
-                        if settings.inspectionAlertEnabled {
-                            Picker("Alert type", selection: $settings.inspectionAlertType) {
-                                Text("Vibration").tag("vibration")
-                                Text("Sound").tag("sound")
-                                Text("Both").tag("both")
-                            }
-                        }
+        Form {
+            Section("Customization & Data") {
+                Button {
+                    viewModel.activeSheet = .themePicker
+                } label: {
+                    HStack {
+                        Label("App Theme", systemImage: "paintpalette")
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        Text(settings.activeTheme.name)
+                            .foregroundStyle(.secondary)
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.tertiary)
                     }
                 }
 
-                Section("Timer Behavior") {
-                    Toggle("Manual time entry button", isOn: $settings.manualEntryEnabled)
-                    Toggle("Start cue highlight", isOn: $settings.startCueEnabled)
-                    Toggle("Hold 0.5s to start", isOn: $settings.holdToStartEnabled)
-                    Toggle("Show cancel button while solving", isOn: $settings.backCancelEnabled)
-                    Toggle("Show PB alert & ripple", isOn: $settings.showBestTimeAlert)
-                    Toggle("Highlight average records", isOn: $settings.showAverageRecordEnabled)
-                    Toggle("Show personal worst alert", isOn: $settings.showWorstTimeAlert)
-                    Stepper("Animation duration: \(settings.animationDurationMs)ms", value: $settings.animationDurationMs, in: 0...600, step: 50)
-                }
-
-                Section("Scramble & Hints") {
-                    Toggle("Generate scrambles", isOn: $settings.scrambleEnabled)
-                        .onChange(of: settings.scrambleEnabled) { _, enabled in
-                            if enabled { viewModel.generateNewScramble() }
-                        }
-                    if settings.scrambleEnabled {
-                        Toggle("Show 3x3 cross hints button", isOn: $settings.showScrambleHints)
-                        if settings.showScrambleHints {
-                            Toggle("Include X-Cross hints", isOn: $settings.showScrambleXCrossHints)
-                            NavigationLink("Cross Hint Faces") {
-                                CrossHintFacesView(settings: settings)
-                            }
-                        }
+                Button {
+                    viewModel.activeSheet = .colorScheme
+                } label: {
+                    HStack {
+                        Label("Cube Color Scheme", systemImage: "swatchpalette")
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.tertiary)
                     }
                 }
 
-                Section("Appearance") {
-                    Toggle("Show scramble image", isOn: $settings.showScrambleImage)
-                    Toggle("Show session stats", isOn: $settings.showSessionStats)
-                    Toggle("Show quick action buttons", isOn: $settings.showQuickActions)
-                    Toggle("Hide time while running", isOn: $settings.hideTimeWhileRunning)
-                    Toggle("Scramble box background", isOn: $settings.showScrambleBackground)
-                    Toggle("Show centiseconds", isOn: $settings.showCentiseconds)
-                    Stepper("Scramble text size: \(settings.scrambleTextSizePercent)%", value: $settings.scrambleTextSizePercent, in: 60...180, step: 10)
-                }
-
-                Section("Advanced Sizing") {
-                    Toggle("Enable advanced sizing", isOn: $settings.advancedTimerSettingsEnabled)
-                    if settings.advancedTimerSettingsEnabled {
-                        Stepper("Timer text size: \(settings.timerTextSizePercent)%", value: $settings.timerTextSizePercent, in: 50...180, step: 10)
-                        Stepper("Scramble image size: \(settings.scrambleImageSizePercent)%", value: $settings.scrambleImageSizePercent, in: 50...180, step: 10)
+                Button {
+                    viewModel.activeSheet = .exportImport
+                } label: {
+                    HStack {
+                        Label("Export / Import Solves", systemImage: "arrow.up.arrow.down.circle")
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.tertiary)
                     }
-                }
-
-                Section("General & Statistics") {
-                    Toggle("Swipe between tabs", isOn: $settings.tabSwipingEnabled)
-                    Toggle("Transparent top bar", isOn: $settings.transparentHeaderBackground)
-                    Toggle("Show clear session button", isOn: $settings.showClearButton)
-                    Stepper("Large average trim: \(settings.statTrimSizePercent)%", value: $settings.statTrimSizePercent, in: 0...40)
-                        .onChange(of: settings.statTrimSizePercent) { _, _ in
-                            viewModel.reloadStatistics()
-                            viewModel.reloadChart()
-                        }
                 }
             }
-            .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+
+            Section("Inspection") {
+                Toggle("WCA Inspection", isOn: $settings.inspectionEnabled)
+                if settings.inspectionEnabled {
+                    Stepper("Duration: \(settings.inspectionTime)s", value: $settings.inspectionTime, in: 5...60)
+                    Toggle("Inspection Alerts (8s / 12s)", isOn: $settings.inspectionAlertEnabled)
+                    if settings.inspectionAlertEnabled {
+                        Picker("Alert Type", selection: $settings.inspectionAlertType) {
+                            Text("Vibration").tag("vibration")
+                            Text("Sound").tag("sound")
+                            Text("Both").tag("both")
+                        }
+                    }
+                }
+            }
+
+            Section("Timer Behavior") {
+                Toggle("Manual Time Entry", isOn: $settings.manualEntryEnabled)
+                Toggle("Start Cue Highlight", isOn: $settings.startCueEnabled)
+                Toggle("Hold 0.5s to Start", isOn: $settings.holdToStartEnabled)
+                Toggle("Show Cancel Button", isOn: $settings.backCancelEnabled)
+                Toggle("Personal Best Alert & Ripple", isOn: $settings.showBestTimeAlert)
+                Toggle("Highlight Average Records", isOn: $settings.showAverageRecordEnabled)
+                Toggle("Personal Worst Alert", isOn: $settings.showWorstTimeAlert)
+                Stepper("Animation: \(settings.animationDurationMs)ms", value: $settings.animationDurationMs, in: 0...600, step: 50)
+            }
+
+            Section("Scramble & Hints") {
+                Toggle("Generate Scrambles", isOn: $settings.scrambleEnabled)
+                    .onChange(of: settings.scrambleEnabled) { _, enabled in
+                        if enabled { viewModel.generateNewScramble() }
+                    }
+                if settings.scrambleEnabled {
+                    Toggle("3×3 Cross Hints", isOn: $settings.showScrambleHints)
+                    if settings.showScrambleHints {
+                        Toggle("Include X-Cross Hints", isOn: $settings.showScrambleXCrossHints)
+                        NavigationLink("Cross Hint Faces") {
+                            CrossHintFacesView(settings: settings)
+                        }
+                    }
+                }
+            }
+
+            Section("Appearance") {
+                Toggle("Show Scramble Preview", isOn: $settings.showScrambleImage)
+                Toggle("Show Session Stats", isOn: $settings.showSessionStats)
+                Toggle("Show Quick Actions", isOn: $settings.showQuickActions)
+                Toggle("Hide Time While Running", isOn: $settings.hideTimeWhileRunning)
+                Toggle("Scramble Card Background", isOn: $settings.showScrambleBackground)
+                Toggle("Show Centiseconds", isOn: $settings.showCentiseconds)
+                Stepper("Scramble Text Size: \(settings.scrambleTextSizePercent)%", value: $settings.scrambleTextSizePercent, in: 60...180, step: 10)
+            }
+
+            Section("Advanced Sizing") {
+                Toggle("Custom Sizes", isOn: $settings.advancedTimerSettingsEnabled)
+                if settings.advancedTimerSettingsEnabled {
+                    Stepper("Timer Size: \(settings.timerTextSizePercent)%", value: $settings.timerTextSizePercent, in: 50...180, step: 10)
+                    Stepper("Preview Size: \(settings.scrambleImageSizePercent)%", value: $settings.scrambleImageSizePercent, in: 50...180, step: 10)
+                }
+            }
+
+            Section("Statistics & List") {
+                Toggle("Show Clear Session Button", isOn: $settings.showClearButton)
+                Stepper("Large Average Trim: \(settings.statTrimSizePercent)%", value: $settings.statTrimSizePercent, in: 0...40)
+                    .onChange(of: settings.statTrimSizePercent) { _, _ in
+                        viewModel.reloadStatistics()
+                        viewModel.reloadChart()
+                    }
+            }
+
+            Section {
+                NavigationLink {
+                    AboutView()
+                } label: {
+                    Label("About Twisty Timer", systemImage: "info.circle")
                 }
             }
         }
+        .navigationTitle("Settings")
+        .navigationBarTitleDisplayMode(.large)
     }
 }
 

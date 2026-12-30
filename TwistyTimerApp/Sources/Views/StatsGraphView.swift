@@ -6,67 +6,103 @@ struct StatsGraphView: View {
     @Bindable var viewModel: AppViewModel
     @Bindable var settings: AppSettings
 
-    @State private var selectedStatsTab = 0 // 0 = Improvement, 1 = Averages, 2 = Other
+    @State private var selectedStatsTab = 0 // 0 = Averages, 1 = Improvement, 2 = Summary
+    @State private var selectedSolveIndex: Int?
 
     var body: some View {
-        let theme = settings.activeTheme
+        let s = viewModel.statistics
         let chartData = viewModel.chartData
 
         ScrollView {
-            VStack(spacing: 14) {
-                // Chart Card
-                VStack(alignment: .leading, spacing: 8) {
+            VStack(spacing: 16) {
+                Picker("Scope", selection: Binding(
+                    get: { viewModel.showHistory },
+                    set: { viewModel.setShowHistory($0) }
+                )) {
+                    Text("Session").tag(false)
+                    Text("All-Time").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
+
+                // Hero KPI Grid
+                let isAllTime = viewModel.showHistory
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                    kpiCard(title: "Best", value: fmt(isAllTime ? s.allTimeBestTime : s.sessionBestTime), accent: .green)
+                    kpiCard(
+                        title: isAllTime ? "Best Ao5" : "Current Ao5",
+                        value: fmt(isAllTime ? s.averageOf(5, isForCurrentSessionOnly: false)?.bestAverage : s.averageOf(5, isForCurrentSessionOnly: true)?.currentAverage),
+                        accent: .blue
+                    )
+                    kpiCard(
+                        title: isAllTime ? "Best Ao12" : "Current Ao12",
+                        value: fmt(isAllTime ? s.averageOf(12, isForCurrentSessionOnly: false)?.bestAverage : s.averageOf(12, isForCurrentSessionOnly: true)?.currentAverage),
+                        accent: .purple
+                    )
+                    kpiCard(
+                        title: "Mean (\(isAllTime ? s.allTimeNumSolves : s.sessionNumSolves))",
+                        value: fmt(isAllTime ? s.allTimeMeanTime : s.sessionMeanTime),
+                        accent: .orange
+                    )
+                }
+                .padding(.horizontal, 16)
+
+                // Interactive Swift Chart Card
+                VStack(alignment: .leading, spacing: 10) {
                     HStack {
-                        Text(viewModel.showHistory ? "All-Time Progress" : "Session Progress")
-                            .font(.quicksand(14, bold: true))
-                            .foregroundStyle(theme.chartTextColor)
+                        Text(isAllTime ? "All-Time Trend" : "Session Trend")
+                            .font(.headline)
                         Spacer()
-                        if chartData.meanTimeMillis > 0 {
-                            Text("Mean: \(TimeFormatter.convertTimeToString(chartData.meanTimeMillis))")
-                                .font(.quicksand(12))
-                                .foregroundStyle(theme.chartTextColor.opacity(0.85))
+                        if let selected = selectedSolveIndex,
+                           let pt = chartData.allTimes.first(where: { $0.x == selected }) {
+                            Text("#\(pt.x + 1): \(TimeFormatter.convertTimeToString(Int64(pt.y * 1000)))")
+                                .font(.caption.weight(.bold).monospacedDigit())
+                                .foregroundStyle(Color.accentColor)
+                        } else if chartData.meanTimeMillis > 0 {
+                            Text("Mean \(TimeFormatter.convertTimeToString(chartData.meanTimeMillis))")
+                                .font(.caption.weight(.medium).monospacedDigit())
+                                .foregroundStyle(.secondary)
                         }
                     }
 
                     if chartData.allTimes.isEmpty {
-                        Text("Complete a solve to see your progress graph.")
-                            .font(.quicksand(13))
-                            .foregroundStyle(theme.chartTextColor.opacity(0.75))
-                            .frame(maxWidth: .infinity, minHeight: 200)
+                        ContentUnavailableView(
+                            "No Chart Data",
+                            systemImage: "chart.xyaxis.line",
+                            description: Text("Complete a solve to visualize your progress.")
+                        )
+                        .frame(height: 200)
                     } else {
                         Chart {
-                            // All solves
                             ForEach(chartData.allTimes) { pt in
                                 LineMark(
                                     x: .value("Solve", pt.x),
                                     y: .value("Time", pt.y),
                                     series: .value("Series", "Times")
                                 )
-                                .foregroundStyle(theme.chartAllTimesColor)
+                                .foregroundStyle(Color.primary.opacity(0.65))
                                 .lineStyle(StrokeStyle(lineWidth: chartData.isSessionOnly ? 1.8 : 1.0))
                             }
 
-                            // Best time progression
                             ForEach(chartData.bestTimes) { pt in
                                 LineMark(
                                     x: .value("Solve", pt.x),
                                     y: .value("Time", pt.y),
                                     series: .value("Series", "Best")
                                 )
-                                .foregroundStyle(theme.chartBestTimesColor)
-                                .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
+                                .foregroundStyle(Color.orange)
+                                .lineStyle(StrokeStyle(lineWidth: 1.6, dash: [4, 4]))
 
                                 PointMark(
                                     x: .value("Solve", pt.x),
                                     y: .value("Time", pt.y)
                                 )
-                                .foregroundStyle(theme.chartBestTimesColor)
+                                .foregroundStyle(Color.orange)
                                 .symbolSize(24)
                             }
 
-                            // Average-of-N series
                             ForEach(Array(chartData.averages.enumerated()), id: \.element.id) { idx, series in
-                                let lineColor = idx == 0 ? theme.chartExtra1Color : theme.chartExtra2Color
+                                let lineColor: Color = idx == 0 ? .red : .green
                                 ForEach(series.points) { pt in
                                     LineMark(
                                         x: .value("Solve", pt.x),
@@ -74,7 +110,7 @@ struct StatsGraphView: View {
                                         series: .value("Series", series.label)
                                     )
                                     .foregroundStyle(lineColor)
-                                    .lineStyle(StrokeStyle(lineWidth: chartData.isSessionOnly ? 1.6 : 1.1))
+                                    .lineStyle(StrokeStyle(lineWidth: chartData.isSessionOnly ? 1.8 : 1.2))
                                 }
                                 if let bestPt = series.bestPoint {
                                     PointMark(
@@ -85,16 +121,28 @@ struct StatsGraphView: View {
                                     .symbolSize(34)
                                 }
                             }
+
+                            if let selectedSolveIndex,
+                               let pt = chartData.allTimes.first(where: { $0.x == selectedSolveIndex }) {
+                                RuleMark(x: .value("Selected", pt.x))
+                                    .foregroundStyle(Color.accentColor.opacity(0.45))
+                                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                                PointMark(x: .value("Selected", pt.x), y: .value("Time", pt.y))
+                                    .foregroundStyle(Color.accentColor)
+                                    .symbolSize(55)
+                            }
                         }
+                        .chartYScale(domain: .automatic(includesZero: false))
+                        .chartXSelection(value: $selectedSolveIndex)
                         .chartYAxis {
                             AxisMarks(position: .trailing) { val in
-                                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.6, dash: [4, 4]))
-                                    .foregroundStyle(theme.chartGridColor.opacity(0.6))
+                                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [4, 4]))
+                                    .foregroundStyle(Color(.separator))
                                 AxisValueLabel {
                                     if let sec = val.as(Double.self) {
                                         Text(TimeFormatter.convertTimeToString(Int64(sec * 1000), format: .noMilli))
-                                            .font(.quicksand(10))
-                                            .foregroundStyle(theme.chartAxisColor)
+                                            .font(.caption2.monospacedDigit())
+                                            .foregroundStyle(.secondary)
                                     }
                                 }
                             }
@@ -104,99 +152,100 @@ struct StatsGraphView: View {
                                 AxisValueLabel {
                                     if let x = val.as(Int.self) {
                                         Text("\(x + 1)")
-                                            .font(.quicksand(10))
-                                            .foregroundStyle(theme.chartTextColor)
+                                            .font(.caption2.monospacedDigit())
+                                            .foregroundStyle(.secondary)
                                     }
                                 }
                             }
                         }
                         .frame(height: 220)
 
-                        // Custom Legend
-                        HStack(spacing: 12) {
-                            legendDot(color: theme.chartAllTimesColor, label: "Times", textColor: theme.chartTextColor)
-                            legendDot(color: theme.chartBestTimesColor, label: "Best", textColor: theme.chartTextColor)
+                        HStack(spacing: 14) {
+                            legendDot(color: Color.primary.opacity(0.7), label: "Times")
+                            legendDot(color: .orange, label: "Best")
                             ForEach(Array(chartData.averages.enumerated()), id: \.element.id) { idx, series in
-                                legendDot(
-                                    color: idx == 0 ? theme.chartExtra1Color : theme.chartExtra2Color,
-                                    label: series.label,
-                                    textColor: theme.chartTextColor
-                                )
+                                legendDot(color: idx == 0 ? .red : .green, label: series.label)
                             }
                         }
-                        .padding(.top, 2)
                     }
                 }
-                .padding(14)
+                .padding(16)
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(.secondarySystemGroupedBackground)))
+                .padding(.horizontal, 16)
 
-                // 3-Tab Statistics Card
-                VStack(spacing: 10) {
-                    HStack(spacing: 6) {
-                        statTabButton(index: 0, title: "Improvement", theme: theme)
-                        statTabButton(index: 1, title: "Averages", theme: theme)
-                        statTabButton(index: 2, title: "Other", theme: theme)
+                // Tabbed Statistics Breakdown
+                VStack(spacing: 12) {
+                    Picker("Stats Table", selection: $selectedStatsTab) {
+                        Text("Averages").tag(0)
+                        Text("Improvement").tag(1)
+                        Text("Summary").tag(2)
                     }
+                    .pickerStyle(.segmented)
 
                     Group {
                         switch selectedStatsTab {
-                        case 0: improvementTable(theme: theme)
-                        case 1: averagesTable(theme: theme)
-                        default: otherTable(theme: theme)
+                        case 0: averagesTable()
+                        case 1: improvementTable()
+                        default: summaryTable()
                         }
                     }
-                    .padding(12)
-                    .background(
-                        RoundedRectangle(cornerRadius: 16)
-                            .fill(theme.cardBgColor)
-                            .shadow(color: .black.opacity(0.1), radius: 6, y: 2)
-                    )
+                    .padding(14)
+                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(.secondarySystemGroupedBackground)))
                 }
-                .padding(.horizontal, 12)
-                .padding(.bottom, 16)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 24)
+            }
+            .padding(.top, 4)
+        }
+        .background(Color(.systemGroupedBackground))
+        .navigationTitle("Statistics")
+        .navigationBarTitleDisplayMode(.large)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    if let ao5 = s.formatAverageOfN(5, puzzleName: viewModel.headerTitle) {
+                        ShareLink(item: ao5) { Label("Share Ao5", systemImage: "square.and.arrow.up") }
+                    }
+                    if let ao12 = s.formatAverageOfN(12, puzzleName: viewModel.headerTitle) {
+                        ShareLink(item: ao12) { Label("Share Ao12", systemImage: "square.and.arrow.up") }
+                    }
+                    if s.sessionNumSolves > 0 {
+                        ShareLink(item: s.createHistogram(puzzleName: viewModel.headerTitle)) {
+                            Label("Share Histogram", systemImage: "chart.bar.xaxis")
+                        }
+                    }
+                } label: {
+                    Image(systemName: "square.and.arrow.up")
+                }
+                .disabled(s.sessionNumSolves == 0)
             }
         }
     }
 
-    private func legendDot(color: Color, label: String, textColor: Color) -> some View {
-        HStack(spacing: 4) {
-            Circle().fill(color).frame(width: 8, height: 8)
-            Text(label).font(.quicksand(11)).foregroundStyle(textColor)
-        }
-    }
-
-    private func statTabButton(index: Int, title: String, theme: AppTheme) -> some View {
-        let active = selectedStatsTab == index
-        return Button {
-            withAnimation(.easeInOut(duration: 0.18)) {
-                selectedStatsTab = index
-            }
-        } label: {
+    private func kpiCard(title: String, value: String, accent: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
             Text(title)
-                .font(.quicksand(13, bold: true))
-                .foregroundStyle(active ? theme.cardTextColor : theme.cardTextFadedColor)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 7)
-                .background(
-                    Capsule().fill(active ? theme.cardBgColor : theme.cardBgFadedColor.opacity(0.85))
-                )
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+            Text(value)
+                .font(.system(size: 24, weight: .bold, design: .rounded).monospacedDigit())
+                .foregroundStyle(value == "--" ? Color.secondary : accent)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
         }
-        .buttonStyle(.plain)
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(.secondarySystemGroupedBackground)))
     }
 
-    private func improvementTable(theme: AppTheme) -> some View {
-        let s = viewModel.statistics
-        let rows: [(String, String, String)] = [
-            ("Deviation", fmt(s.allTimeStdDeviation), fmt(s.sessionStdDeviation)),
-            ("Ao12", fmt(s.averageOf(12, isForCurrentSessionOnly: false)?.bestAverage), fmt(s.averageOf(12, isForCurrentSessionOnly: true)?.bestAverage)),
-            ("Ao50", fmt(s.averageOf(50, isForCurrentSessionOnly: false)?.bestAverage), fmt(s.averageOf(50, isForCurrentSessionOnly: true)?.bestAverage)),
-            ("Ao100", fmt(s.averageOf(100, isForCurrentSessionOnly: false)?.bestAverage), fmt(s.averageOf(100, isForCurrentSessionOnly: true)?.bestAverage)),
-            ("Best", fmt(s.allTimeBestTime), fmt(s.sessionBestTime)),
-            ("Count", "\(s.allTimeNumSolves)", "\(s.sessionNumSolves)"),
-        ]
-        return twoColumnGrid(headers: ("", "All-Time", "Session"), rows: rows, theme: theme)
+    private func legendDot(color: Color, label: String) -> some View {
+        HStack(spacing: 5) {
+            Circle().fill(color).frame(width: 8, height: 8)
+            Text(label).font(.caption).foregroundStyle(.secondary)
+        }
     }
 
-    private func averagesTable(theme: AppTheme) -> some View {
+    private func averagesTable() -> some View {
         let s = viewModel.statistics
         let ns = [3, 5, 12, 50, 100, 1000]
         return VStack(spacing: 0) {
@@ -206,32 +255,41 @@ struct StatsGraphView: View {
                 Text("Session").frame(maxWidth: .infinity, alignment: .trailing)
                 Text("Current").frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .font(.quicksand(12, bold: true))
-            .foregroundStyle(theme.cardTextFadedColor)
-            .padding(.bottom, 6)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .padding(.bottom, 8)
 
-            Divider().background(theme.cardDividerColor)
+            Divider()
 
             ForEach(Array(ns.enumerated()), id: \.offset) { idx, n in
-                let bestAll = fmt(s.averageOf(n, isForCurrentSessionOnly: false)?.bestAverage)
-                let bestSess = fmt(s.averageOf(n, isForCurrentSessionOnly: true)?.bestAverage)
-                let current = fmt(s.averageOf(n, isForCurrentSessionOnly: true)?.currentAverage)
                 HStack {
-                    Text("\(n)").font(.quicksand(13, bold: true)).frame(width: 44, alignment: .leading)
-                    Text(bestAll).monospacedDigit().frame(maxWidth: .infinity, alignment: .trailing)
-                    Text(bestSess).monospacedDigit().frame(maxWidth: .infinity, alignment: .trailing)
-                    Text(current).monospacedDigit().frame(maxWidth: .infinity, alignment: .trailing)
+                    Text("\(n)").font(.subheadline.weight(.semibold)).frame(width: 44, alignment: .leading)
+                    Text(fmt(s.averageOf(n, isForCurrentSessionOnly: false)?.bestAverage)).monospacedDigit().frame(maxWidth: .infinity, alignment: .trailing)
+                    Text(fmt(s.averageOf(n, isForCurrentSessionOnly: true)?.bestAverage)).monospacedDigit().frame(maxWidth: .infinity, alignment: .trailing)
+                    Text(fmt(s.averageOf(n, isForCurrentSessionOnly: true)?.currentAverage)).monospacedDigit().frame(maxWidth: .infinity, alignment: .trailing)
                 }
-                .font(.quicksand(13))
-                .foregroundStyle(theme.cardTextColor)
-                .padding(.vertical, 6)
+                .font(.subheadline)
+                .padding(.vertical, 8)
                 .padding(.horizontal, 4)
-                .background(idx % 2 == 1 ? theme.cardBgAltColor : .clear)
+                .background(idx % 2 == 1 ? Color(.tertiarySystemGroupedBackground) : .clear)
             }
         }
     }
 
-    private func otherTable(theme: AppTheme) -> some View {
+    private func improvementTable() -> some View {
+        let s = viewModel.statistics
+        let rows: [(String, String, String)] = [
+            ("Deviation", fmt(s.allTimeStdDeviation), fmt(s.sessionStdDeviation)),
+            ("Ao12", fmt(s.averageOf(12, isForCurrentSessionOnly: false)?.bestAverage), fmt(s.averageOf(12, isForCurrentSessionOnly: true)?.bestAverage)),
+            ("Ao50", fmt(s.averageOf(50, isForCurrentSessionOnly: false)?.bestAverage), fmt(s.averageOf(50, isForCurrentSessionOnly: true)?.bestAverage)),
+            ("Ao100", fmt(s.averageOf(100, isForCurrentSessionOnly: false)?.bestAverage), fmt(s.averageOf(100, isForCurrentSessionOnly: true)?.bestAverage)),
+            ("Best", fmt(s.allTimeBestTime), fmt(s.sessionBestTime)),
+            ("Count", "\(s.allTimeNumSolves)", "\(s.sessionNumSolves)"),
+        ]
+        return twoColumnGrid(rows: rows)
+    }
+
+    private func summaryTable() -> some View {
         let s = viewModel.statistics
         let rows: [(String, String, String)] = [
             ("Best", fmt(s.allTimeBestTime), fmt(s.sessionBestTime)),
@@ -241,33 +299,32 @@ struct StatsGraphView: View {
             ("Total", fmt(s.allTimeTotalTime, format: .large), fmt(s.sessionTotalTime, format: .large)),
             ("Count", "\(s.allTimeNumSolves)", "\(s.sessionNumSolves)"),
         ]
-        return twoColumnGrid(headers: ("", "All-Time", "Session"), rows: rows, theme: theme)
+        return twoColumnGrid(rows: rows)
     }
 
-    private func twoColumnGrid(headers: (String, String, String), rows: [(String, String, String)], theme: AppTheme) -> some View {
+    private func twoColumnGrid(rows: [(String, String, String)]) -> some View {
         VStack(spacing: 0) {
             HStack {
-                Text(headers.0).frame(maxWidth: .infinity, alignment: .leading)
-                Text(headers.1).frame(maxWidth: .infinity, alignment: .trailing)
-                Text(headers.2).frame(maxWidth: .infinity, alignment: .trailing)
+                Text("").frame(maxWidth: .infinity, alignment: .leading)
+                Text("All-Time").frame(maxWidth: .infinity, alignment: .trailing)
+                Text("Session").frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .font(.quicksand(12, bold: true))
-            .foregroundStyle(theme.cardTextFadedColor)
-            .padding(.bottom, 6)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .padding(.bottom, 8)
 
-            Divider().background(theme.cardDividerColor)
+            Divider()
 
             ForEach(Array(rows.enumerated()), id: \.offset) { idx, row in
                 HStack {
-                    Text(row.0).font(.quicksand(13, bold: true)).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(row.0).font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading)
                     Text(row.1).monospacedDigit().frame(maxWidth: .infinity, alignment: .trailing)
                     Text(row.2).monospacedDigit().frame(maxWidth: .infinity, alignment: .trailing)
                 }
-                .font(.quicksand(13))
-                .foregroundStyle(theme.cardTextColor)
-                .padding(.vertical, 6)
+                .font(.subheadline)
+                .padding(.vertical, 8)
                 .padding(.horizontal, 4)
-                .background(idx % 2 == 1 ? theme.cardBgAltColor : .clear)
+                .background(idx % 2 == 1 ? Color(.tertiarySystemGroupedBackground) : .clear)
             }
         }
     }

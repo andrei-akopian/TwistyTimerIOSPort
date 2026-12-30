@@ -2,11 +2,14 @@ import Foundation
 import Observation
 import SwiftUI
 import TwistyTimerCore
+import UIKit
 
-enum AppDestination: Equatable, Hashable {
+enum MainTab: Int, Hashable, CaseIterable {
     case timer
-    case trainer(TrainerSubset)
-    case algorithms(AlgSubset)
+    case solves
+    case stats
+    case algorithms
+    case settings
 }
 
 enum ActiveSheet: Identifiable {
@@ -16,8 +19,6 @@ enum ActiveSheet: Identifiable {
     case themePicker
     case colorScheme
     case exportImport
-    case settings
-    case about
     case addTime
     case scrambleHints
     case scrambleZoom
@@ -32,8 +33,6 @@ enum ActiveSheet: Identifiable {
         case .themePicker: return "themePicker"
         case .colorScheme: return "colorScheme"
         case .exportImport: return "exportImport"
-        case .settings: return "settings"
-        case .about: return "about"
         case .addTime: return "addTime"
         case .scrambleHints: return "scrambleHints"
         case .scrambleZoom: return "scrambleZoom"
@@ -43,33 +42,31 @@ enum ActiveSheet: Identifiable {
     }
 }
 
-enum TimerPhase: Equatable {
-    case idle
-    case holding
-    case ready
-    case inspecting(secondsRemaining: Int, isPlusTwo: Bool)
-    case running
-}
-
 @Observable
 final class AppViewModel {
     let database: DatabaseManager
     let settings: AppSettings
 
     // Navigation
-    var destination: AppDestination = .timer
-    var isDrawerOpen: Bool = false
-    var activeTab: Int = 0 // 0 = timer, 1 = list, 2 = graph
+    var selectedMainTab: MainTab = .timer
     var activeSheet: ActiveSheet?
+    var activeAlgSubset: AlgSubset = .oll
 
-    // Active puzzle/category context
+    // Active puzzle/trainer/category context
     var currentPuzzle: PuzzleType = .threeByThree
+    var isTrainerMode: Bool = false
     var currentTrainerSubset: TrainerSubset = .oll
     var currentCategory: String = "Normal"
     var showHistory: Bool = false
 
-    // Timer state
+    // Timer state machine (owned permanently here so view updates never reset the clock!)
+    private var timerMachine = TimerStateMachine()
+    private var holdTask: Task<Void, Never>?
+    private var inspectionTask: Task<Void, Never>?
+
     var timerPhase: TimerPhase = .idle
+    var isTimerHighlighted: Bool = false
+
     var lastSolve: Solve?
     var displayedTimeMillis: Int64 = 0
     var displayedPenalty: Penalty = .none
@@ -103,49 +100,51 @@ final class AppViewModel {
     var selectedSolveIDs: Set<Int64> = []
     var isSelectionMode: Bool = false
 
-    // Export/Import feedback
+    // Toast feedback
     var toastMessage: String?
 
     private var scrambleTask: Task<Void, Never>?
     private var hintTask: Task<Void, Never>?
 
     var activePuzzleKey: String {
-        switch destination {
-        case .trainer(let subset): return subset.rawValue
-        default: return currentPuzzle.rawValue
-        }
+        isTrainerMode ? currentTrainerSubset.rawValue : currentPuzzle.rawValue
     }
 
-    var isTrainerMode: Bool {
-        if case .trainer = destination { return true }
-        return false
+    var isTimerChromeHidden: Bool {
+        selectedMainTab == .timer && timerPhase.isChromeHidden
     }
 
-    var isTimerActiveOrInspecting: Bool {
-        switch timerPhase {
-        case .running, .inspecting: return true
-        default: return false
-        }
-    }
+    var isRunning: Bool { timerPhase.isRunning }
+    var isInspecting: Bool { timerPhase.isInspecting }
 
     var headerTitle: String {
-        switch destination {
-        case .timer:
-            return currentPuzzle.displayName
-        case .trainer(let subset):
-            return subset.displayName
-        case .algorithms:
-            return "Algorithms"
-        }
+        isTrainerMode ? currentTrainerSubset.displayName : currentPuzzle.displayName
     }
 
     var headerSubtitle: String {
-        switch destination {
-        case .algorithms(let subset):
-            return subset.rawValue
-        default:
-            return currentCategory.lowercased()
+        currentCategory
+    }
+
+    var availableCategories: [String] {
+        let existing = database.getAllSubtypes(for: activePuzzleKey)
+        if existing.isEmpty {
+            return ["Normal"]
         }
+        return existing
+    }
+
+    var timerConfig: TimerConfig {
+        let canStart = isTrainerMode
+            ? (!trainerNeedsSelection && !isGeneratingScramble)
+            : (!settings.scrambleEnabled || !isGeneratingScramble)
+        return TimerConfig(
+            inspectionEnabled: settings.inspectionEnabled,
+            inspectionTime: settings.inspectionTime,
+            inspectionAlertEnabled: settings.inspectionAlertEnabled,
+            holdToStartEnabled: settings.holdToStartEnabled,
+            startCueEnabled: settings.startCueEnabled,
+            canStartScramble: canStart
+        )
     }
 
     init(database: DatabaseManager, settings: AppSettings) {
@@ -155,12 +154,12 @@ final class AppViewModel {
         self.currentPuzzle = initialPuzzle
         self.currentCategory = Self.resolveCategory(database: database, settings: settings, puzzleKey: initialPuzzle.rawValue)
 
-        // Pre-warm Kociemba lookup tables asynchronously so first 3x3 scramble is instant
         Task.detached(priority: .utility) {
             KociembaSolver.warmUp()
         }
 
         reloadAllData()
+        reloadAlgorithms(subset: .oll)
         generateNewScramble()
     }
 
@@ -177,37 +176,140 @@ final class AppViewModel {
         return subtypes[0]
     }
 
-    // MARK: - Navigation
+    // MARK: - Timer Actions (delegated to TimerStateMachine)
 
-    func navigate(to newDestination: AppDestination) {
-        isDrawerOpen = false
-        guard newDestination != destination else { return }
-        destination = newDestination
-        isSelectionMode = false
-        selectedSolveIDs.removeAll()
-        showHistory = false
+    func currentRunElapsedMillis(at now: Double) -> Int64 {
+        timerMachine.elapsedMillis(at: now)
+    }
 
-        switch newDestination {
-        case .timer:
-            currentPuzzle = PuzzleType(rawValue: settings.lastUsedPuzzle) ?? .threeByThree
-            currentCategory = Self.resolveCategory(database: database, settings: settings, puzzleKey: currentPuzzle.rawValue)
-            activeTab = 0
-            resetTimerDisplay()
-            reloadAllData()
-            generateNewScramble()
-        case .trainer(let subset):
-            currentTrainerSubset = subset
-            currentCategory = Self.resolveCategory(database: database, settings: settings, puzzleKey: subset.rawValue)
-            activeTab = 0
-            resetTimerDisplay()
-            reloadAllData()
-            generateNewScramble()
-        case .algorithms(let subset):
-            reloadAlgorithms(subset: subset)
+    func handleTimerTouchDown() {
+        let now = CACurrentMediaTime()
+        let action = timerMachine.touchDown(at: now, config: timerConfig, currentScramble: currentScramble)
+        syncTimerPublishedState()
+        processTimerAction(action)
+    }
+
+    func handleTimerTouchUp() {
+        let now = CACurrentMediaTime()
+        let action = timerMachine.touchUp(at: now, config: timerConfig, currentScramble: currentScramble)
+        syncTimerPublishedState()
+        processTimerAction(action)
+    }
+
+    func handleTimerTouchCancelled() {
+        let action = timerMachine.touchCancelled()
+        syncTimerPublishedState()
+        processTimerAction(action)
+    }
+
+    func cancelActiveSolve() {
+        cancelTimerTasks()
+        let action = timerMachine.cancel()
+        syncTimerPublishedState()
+        processTimerAction(action)
+    }
+
+    private func syncTimerPublishedState() {
+        timerPhase = timerMachine.phase
+        isTimerHighlighted = timerMachine.isHighlighted
+    }
+
+    private func processTimerAction(_ action: TimerAction) {
+        switch action {
+        case .none:
+            break
+
+        case .startHoldTimer:
+            holdTask?.cancel()
+            holdTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(500))
+                guard let self, !Task.isCancelled else { return }
+                if self.timerMachine.holdThresholdReached() {
+                    self.syncTimerPublishedState()
+                    InspectionFeedback.triggerReadyCue()
+                }
+            }
+
+        case .cancelHoldTimer:
+            holdTask?.cancel()
+            holdTask = nil
+
+        case .startInspection:
+            holdTask?.cancel()
+            holdTask = nil
+            pbMessage = nil
+            showQuickActions = false
+            showUndoPenalty = false
+            UIApplication.shared.isIdleTimerDisabled = true
+            startInspectionLoop()
+
+        case .inspectionWarning(let strong):
+            InspectionFeedback.trigger(alertType: settings.inspectionAlertType, strong: strong)
+
+        case .startSolve:
+            cancelTimerTasks()
+            pbMessage = nil
+            isPersonalBestCelebration = false
+            isPersonalWorstAlert = false
+            showQuickActions = false
+            showUndoPenalty = false
+            UIApplication.shared.isIdleTimerDisabled = true
+            if settings.scrambleEnabled || isTrainerMode {
+                generateNewScramble()
+            }
+
+        case .stopSolve(let elapsedMs, let penalty, let scramble):
+            cancelTimerTasks()
+            UIApplication.shared.isIdleTimerDisabled = false
+            recordSolve(elapsedMillis: elapsedMs, penalty: penalty, scramble: scramble)
+
+        case .inspectionAutoDNF(let scramble):
+            cancelTimerTasks()
+            UIApplication.shared.isIdleTimerDisabled = false
+            recordSolve(elapsedMillis: 0, penalty: .dnf, scramble: scramble)
+            if settings.scrambleEnabled || isTrainerMode {
+                generateNewScramble()
+            }
+
+        case .cancelled:
+            cancelTimerTasks()
+            UIApplication.shared.isIdleTimerDisabled = false
+            displayedTimeMillis = 0
+            displayedPenalty = .none
+            showQuickActions = false
+            showUndoPenalty = false
         }
     }
 
+    private func startInspectionLoop() {
+        inspectionTask?.cancel()
+        inspectionTask = Task { @MainActor [weak self] in
+            while let self, !Task.isCancelled {
+                let action = self.timerMachine.tickInspection(at: CACurrentMediaTime(), config: self.timerConfig)
+                self.syncTimerPublishedState()
+                if action != .none {
+                    self.processTimerAction(action)
+                }
+                if !self.timerPhase.isInspecting {
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
+    }
+
+    func cancelTimerTasks() {
+        holdTask?.cancel()
+        inspectionTask?.cancel()
+        holdTask = nil
+        inspectionTask = nil
+    }
+
+    // MARK: - Puzzle / Trainer / Category Selection
+
     func selectPuzzle(_ puzzle: PuzzleType) {
+        cancelActiveSolve()
+        isTrainerMode = false
         currentPuzzle = puzzle
         settings.lastUsedPuzzle = puzzle.rawValue
         currentCategory = Self.resolveCategory(database: database, settings: settings, puzzleKey: puzzle.rawValue)
@@ -219,7 +321,24 @@ final class AppViewModel {
         generateNewScramble()
     }
 
+    func selectTrainer(subset: TrainerSubset, switchToTimerTab: Bool = false) {
+        cancelActiveSolve()
+        isTrainerMode = true
+        currentTrainerSubset = subset
+        currentCategory = Self.resolveCategory(database: database, settings: settings, puzzleKey: subset.rawValue)
+        showHistory = false
+        isSelectionMode = false
+        selectedSolveIDs.removeAll()
+        resetTimerDisplay()
+        reloadAllData()
+        generateNewScramble()
+        if switchToTimerTab {
+            selectedMainTab = .timer
+        }
+    }
+
     func selectCategory(_ category: String) {
+        cancelActiveSolve()
         currentCategory = category
         settings.setLastCategory(category, for: activePuzzleKey)
         showHistory = false
@@ -232,8 +351,9 @@ final class AppViewModel {
         }
     }
 
-    func toggleHistory() {
-        showHistory.toggle()
+    func setShowHistory(_ history: Bool) {
+        guard showHistory != history else { return }
+        showHistory = history
         isSelectionMode = false
         selectedSolveIDs.removeAll()
         reloadSolves()
@@ -278,6 +398,7 @@ final class AppViewModel {
     }
 
     func reloadAlgorithms(subset: AlgSubset) {
+        activeAlgSubset = subset
         algorithms = database.fetchAlgorithms(subset: subset)
     }
 
@@ -294,23 +415,23 @@ final class AppViewModel {
             let selected = settings.trainerSelectedCases(subset: subset, category: currentCategory)
             if selected.isEmpty {
                 trainerNeedsSelection = true
-                currentScramble = "Tap \"\(subset.displayName)\" above to select cases to practice."
+                currentScramble = "Select \(subset.rawValue) cases to start practicing."
                 scrambleVisualState = nil
                 isGeneratingScramble = false
                 return
             }
             trainerNeedsSelection = false
             isGeneratingScramble = true
-            scrambleTask = Task.detached(priority: .userInitiated) { [weak self] in
-                let scr = TrainerScrambler.generateScramble(subset: subset, selectedCases: selected) ?? ""
-                let visual = PuzzleVisualState.simulate(puzzle: .threeByThree, scramble: scr)
-                guard !Task.isCancelled else { return }
-                await MainActor.run {
-                    guard let self else { return }
-                    self.currentScramble = scr
-                    self.scrambleVisualState = visual
-                    self.isGeneratingScramble = false
-                }
+            scrambleTask = Task { @MainActor [weak self] in
+                let result = await Task.detached(priority: .userInitiated) { () -> (String, PuzzleVisualState) in
+                    let scr = TrainerScrambler.generateScramble(subset: subset, selectedCases: selected) ?? ""
+                    let visual = PuzzleVisualState.simulate(puzzle: .threeByThree, scramble: scr)
+                    return (scr, visual)
+                }.value
+                guard !Task.isCancelled, let self else { return }
+                self.currentScramble = result.0
+                self.scrambleVisualState = result.1
+                self.isGeneratingScramble = false
             }
             return
         }
@@ -327,17 +448,17 @@ final class AppViewModel {
         let showHints = settings.showScrambleHints && puzzle == .threeByThree
         isGeneratingScramble = true
 
-        scrambleTask = Task.detached(priority: .userInitiated) { [weak self] in
-            let scr = ScrambleEngine.generateScramble(for: puzzle)
-            let visual = PuzzleVisualState.simulate(puzzle: puzzle, scramble: scr)
-            guard !Task.isCancelled else { return }
-            await MainActor.run {
-                guard let self else { return }
-                self.currentScramble = scr
-                self.scrambleVisualState = visual
-                self.isGeneratingScramble = false
-                self.canShowHint = showHints
-            }
+        scrambleTask = Task { @MainActor [weak self] in
+            let result = await Task.detached(priority: .userInitiated) { () -> (String, PuzzleVisualState) in
+                let scr = ScrambleEngine.generateScramble(for: puzzle)
+                let visual = PuzzleVisualState.simulate(puzzle: puzzle, scramble: scr)
+                return (scr, visual)
+            }.value
+            guard !Task.isCancelled, let self else { return }
+            self.currentScramble = result.0
+            self.scrambleVisualState = result.1
+            self.isGeneratingScramble = false
+            self.canShowHint = showHints
         }
     }
 
@@ -362,19 +483,18 @@ final class AppViewModel {
         isComputingHint = true
         crossHintText = nil
 
-        hintTask = Task.detached(priority: .userInitiated) { [weak self] in
-            let activeFaces = faces.isEmpty ? Set<CubeFace>([.top]) : faces
-            var parts = [CrossSolver.optimalCrossTip(scramble: scramble, enabledFaces: activeFaces)]
-            if includeXCross {
-                parts.append(XCrossSolver.optimalXCrossTip(scramble: scramble, enabledFaces: activeFaces))
-            }
-            let text = parts.filter { !$0.isEmpty }.joined(separator: "\n\n")
-            guard !Task.isCancelled else { return }
-            await MainActor.run {
-                guard let self else { return }
-                self.crossHintText = text
-                self.isComputingHint = false
-            }
+        hintTask = Task { @MainActor [weak self] in
+            let text = await Task.detached(priority: .userInitiated) { () -> String in
+                let activeFaces = faces.isEmpty ? Set<CubeFace>([.top]) : faces
+                var parts = [CrossSolver.optimalCrossTip(scramble: scramble, enabledFaces: activeFaces)]
+                if includeXCross {
+                    parts.append(XCrossSolver.optimalXCrossTip(scramble: scramble, enabledFaces: activeFaces))
+                }
+                return parts.filter { !$0.isEmpty }.joined(separator: "\n\n")
+            }.value
+            guard !Task.isCancelled, let self else { return }
+            self.crossHintText = text
+            self.isComputingHint = false
         }
     }
 
@@ -404,7 +524,6 @@ final class AppViewModel {
             isHistory: false
         )
 
-        // Check PB/PW against pre-solve statistics
         evaluateRecordAlerts(for: solve)
 
         let id = database.addSolve(solve)
@@ -453,6 +572,7 @@ final class AppViewModel {
         displayedPenalty = solve.penalty
         showQuickActions = (penalty == .none) ? settings.showQuickActions : false
         showUndoPenalty = (penalty != .none)
+        InspectionFeedback.triggerReadyCue()
         reloadAllData()
     }
 
@@ -506,7 +626,7 @@ final class AppViewModel {
         database.moveAllSolvesToHistory(puzzle: activePuzzleKey, subtype: currentCategory)
         resetTimerDisplay()
         reloadAllData()
-        showToast("Session moved to history")
+        showToast("Session archived")
     }
 
     func unarchiveSolves(count: Int) {

@@ -52,11 +52,11 @@ struct ExportImportSheet: View {
 
                     if format == .backup {
                         Text("Exports/imports all solves across every puzzle and category in Twisty Timer's semicolon-CSV backup format. Duplicate solves are automatically skipped on import.")
-                            .font(.quicksand(12))
+                            .font(.footnote)
                             .foregroundStyle(.secondary)
                     } else {
                         Text("Exports/imports solves for a single puzzle and category in the standard \"time\";\"scramble\";\"ISO8601Date\" format.")
-                            .font(.quicksand(12))
+                            .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -77,14 +77,14 @@ struct ExportImportSheet: View {
                         prepareExport()
                     } label: {
                         Label("Export Solves", systemImage: "square.and.arrow.up")
-                            .font(.quicksand(15, bold: true))
+                            .font(.body.weight(.semibold))
                     }
 
                     Button {
                         showImporter = true
                     } label: {
                         Label("Import Solves", systemImage: "square.and.arrow.down")
-                            .font(.quicksand(15, bold: true))
+                            .font(.body.weight(.semibold))
                     }
                 }
             }

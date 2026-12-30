@@ -11,6 +11,7 @@ public struct AppTheme: Identifiable, Equatable, Sendable {
     public let timerText: String
     public let isLightTheme: Bool
     public let isDarkerTheme: Bool
+    public let isSystemAdaptive: Bool
     public let chartAllTimes: String
     public let chartBestTimes: String
     public let chartExtra1: String
@@ -41,6 +42,7 @@ public struct AppTheme: Identifiable, Equatable, Sendable {
         accent: String = "#FFD740",
         isLightTheme: Bool = false,
         isDarkerTheme: Bool = false,
+        isSystemAdaptive: Bool = false,
         chartBestTimes: String? = nil,
         chartExtra1: String? = nil,
         chartExtra2: String? = nil,
@@ -57,6 +59,7 @@ public struct AppTheme: Identifiable, Equatable, Sendable {
         self.accent = accent
         self.isLightTheme = isLightTheme
         self.isDarkerTheme = isDarkerTheme
+        self.isSystemAdaptive = isSystemAdaptive
 
         if isLightTheme {
             self.timerText = "#161616"
@@ -105,10 +108,16 @@ public struct AppTheme: Identifiable, Equatable, Sendable {
         }
     }
 
-    public static let defaultThemeId = "indigo"
+    public static let defaultThemeId = "system"
 
-    /// All 24 themes matching `ThemeUtils.getAllThemes()` and `styles.xml`.
+    /// Adaptive iOS system theme plus all 24 classic Twisty Timer themes.
     public static let allThemes: [AppTheme] = [
+        AppTheme(id: "system", name: "System (Auto)",
+                 gradientStart: "#F2F2F7", gradientEnd: "#F2F2F7",
+                 actionBar: "#FFFFFF", tabBar: "#FFFFFF", accent: "#007AFF",
+                 isLightTheme: true, isSystemAdaptive: true,
+                 chartBestTimes: "#FF9500", chartExtra1: "#FF3B30", chartExtra2: "#34C759",
+                 itemListTextAction: "#007AFF", listBackground: "#F2F2F7"),
         AppTheme(id: "indigo", name: "Hazy Blues",
                  gradientStart: "#1959FF", gradientEnd: "#3B12FF",
                  actionBar: "#0045F6", tabBar: "#2900EF", accent: "#FFD740"),

@@ -1,5 +1,6 @@
 import SwiftUI
 import TwistyTimerCore
+import UIKit
 
 struct AlgDetailSheet: View {
     @Environment(\.dismiss) private var dismiss
@@ -33,17 +34,38 @@ struct AlgDetailSheet: View {
                     .frame(width: 170, height: 170)
                     .padding(.top, 12)
 
-                    // Progress control
-                    VStack(alignment: .leading, spacing: 8) {
+                    // Mastery progress card
+                    VStack(alignment: .leading, spacing: 12) {
                         HStack {
                             Text("Learning Progress")
-                                .font(.quicksand(14, bold: true))
+                                .font(.headline)
                             Spacer()
                             Text("\(Int(draftProgress))%")
-                                .font(.quicksand(14, bold: true))
-                                .monospacedDigit()
-                                .foregroundStyle(Int(draftProgress) >= 100 ? .green : .accentColor)
+                                .font(.subheadline.weight(.bold).monospacedDigit())
+                                .foregroundStyle(Int(draftProgress) >= 100 ? .green : Color.accentColor)
                         }
+
+                        Picker("Mastery Preset", selection: Binding(
+                            get: {
+                                let p = Int(draftProgress)
+                                if p == 0 { return 0 }
+                                if p == 50 { return 50 }
+                                if p == 100 { return 100 }
+                                return -1
+                            },
+                            set: { preset in
+                                guard preset >= 0 else { return }
+                                draftProgress = Double(preset)
+                                item.progress = preset
+                                viewModel.updateAlgorithmProgress(item, progress: preset)
+                            }
+                        )) {
+                            Text("New").tag(0)
+                            Text("Learning").tag(50)
+                            Text("Mastered").tag(100)
+                        }
+                        .pickerStyle(.segmented)
+
                         Slider(value: $draftProgress, in: 0...100, step: 5) { editing in
                             if !editing {
                                 item.progress = Int(draftProgress)
@@ -51,15 +73,15 @@ struct AlgDetailSheet: View {
                             }
                         }
                     }
-                    .padding()
-                    .background(RoundedRectangle(cornerRadius: 14).fill(Color(.secondarySystemGroupedBackground)))
-                    .padding(.horizontal)
+                    .padding(16)
+                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(.secondarySystemGroupedBackground)))
+                    .padding(.horizontal, 16)
 
                     // Algorithms list or editor
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
                             Text("Algorithms")
-                                .font(.quicksand(14, bold: true))
+                                .font(.headline)
                             Spacer()
                             if isEditingAlgs {
                                 Button("Save") {
@@ -67,46 +89,59 @@ struct AlgDetailSheet: View {
                                     viewModel.updateAlgorithmAlgs(item, newAlgs: draftAlgs)
                                     isEditingAlgs = false
                                 }
-                                .font(.quicksand(13, bold: true))
+                                .font(.subheadline.weight(.semibold))
                             } else {
                                 Button("Edit") {
                                     draftAlgs = item.algs
                                     isEditingAlgs = true
                                 }
-                                .font(.quicksand(13, bold: true))
+                                .font(.subheadline.weight(.semibold))
 
                                 Button("Revert") {
                                     showRevertConfirm = true
                                 }
-                                .font(.quicksand(13, bold: true))
+                                .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(.orange)
                             }
                         }
 
                         if isEditingAlgs {
                             TextEditor(text: $draftAlgs)
-                                .font(.quicksand(14))
-                                .frame(minHeight: 140)
+                                .font(.body.monospaced())
+                                .frame(minHeight: 150)
                                 .padding(6)
                                 .background(RoundedRectangle(cornerRadius: 10).fill(Color(.systemBackground)))
                         } else {
                             ForEach(Array(item.algLines.enumerated()), id: \.offset) { idx, line in
-                                Text(line)
-                                    .font(.quicksand(15, bold: idx == 0))
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.vertical, 4)
+                                HStack(alignment: .center, spacing: 10) {
+                                    Text(line)
+                                        .font(.system(.body, design: .rounded).weight(idx == 0 ? .semibold : .regular))
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                    Button {
+                                        UIPasteboard.general.string = line
+                                        viewModel.showToast("Algorithm copied")
+                                    } label: {
+                                        Image(systemName: "doc.on.doc")
+                                            .font(.subheadline)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel("Copy algorithm")
+                                }
+                                .padding(.vertical, 6)
                                 if idx < item.algLines.count - 1 {
                                     Divider()
                                 }
                             }
                         }
                     }
-                    .padding()
-                    .background(RoundedRectangle(cornerRadius: 14).fill(Color(.secondarySystemGroupedBackground)))
-                    .padding(.horizontal)
+                    .padding(16)
+                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(.secondarySystemGroupedBackground)))
+                    .padding(.horizontal, 16)
                 }
                 .padding(.bottom, 24)
             }
+            .background(Color(.systemGroupedBackground))
             .navigationTitle(item.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

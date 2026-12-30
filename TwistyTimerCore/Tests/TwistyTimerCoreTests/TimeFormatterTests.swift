@@ -6,8 +6,12 @@ final class TimeFormatterTests: XCTestCase {
         XCTAssertEqual("--", TimeFormatter.convertTimeToString(0))
         XCTAssertEqual("DNF", TimeFormatter.convertTimeToString(TimeFormatter.timeDNF))
         XCTAssertEqual("5.43", TimeFormatter.convertTimeToString(5430))
+        XCTAssertEqual("1.00", TimeFormatter.convertTimeToString(1005))
+        XCTAssertEqual("1.00", TimeFormatter.convertTimeToString(1009))
+        XCTAssertEqual("1.01", TimeFormatter.convertTimeToString(1010))
         XCTAssertEqual("12.05", TimeFormatter.convertTimeToString(12050))
         XCTAssertEqual("1:05.09", TimeFormatter.convertTimeToString(65090))
+        XCTAssertEqual("1h 02:03.45", TimeFormatter.convertTimeToString(3_723_450))
         XCTAssertEqual("12", TimeFormatter.convertTimeToString(12340, format: .noMilli))
         XCTAssertEqual("1:05", TimeFormatter.convertTimeToString(65340, format: .noMilli))
         XCTAssertEqual("1m", TimeFormatter.convertTimeToString(65340, format: .large))
@@ -30,6 +34,7 @@ final class TimeFormatterTests: XCTestCase {
 
     func testFormatManualEntryDigits() {
         XCTAssertEqual("", TimeFormatter.formatManualEntryDigits(""))
+        XCTAssertEqual("0.01", TimeFormatter.formatManualEntryDigits("1"))
         XCTAssertEqual("0.12", TimeFormatter.formatManualEntryDigits("12"))
         XCTAssertEqual("1.23", TimeFormatter.formatManualEntryDigits("123"))
         XCTAssertEqual("12.34", TimeFormatter.formatManualEntryDigits("1234"))

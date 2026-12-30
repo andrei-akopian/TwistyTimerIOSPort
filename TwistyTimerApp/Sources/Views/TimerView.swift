@@ -6,15 +6,6 @@ struct TimerView: View {
     @Bindable var viewModel: AppViewModel
     @Bindable var settings: AppSettings
 
-    @State private var runStartTime: CFTimeInterval = 0
-    @State private var inspectionStartTime: CFTimeInterval = 0
-    @State private var inspectionTask: Task<Void, Never>?
-    @State private var holdTask: Task<Void, Never>?
-    @State private var holdCancelled: Bool = false
-    @State private var isHighlighted: Bool = false
-    @State private var didFireFirstWarning: Bool = false
-    @State private var didFireSecondWarning: Bool = false
-    @State private var holdingDNF: Bool = false
     @State private var rippleScale: CGFloat = 0.6
     @State private var rippleOpacity: Double = 0
     @State private var showEditScramble: Bool = false
@@ -22,14 +13,24 @@ struct TimerView: View {
     @State private var showCommentAlert: Bool = false
     @State private var commentText: String = ""
     @State private var showDeleteConfirm: Bool = false
-    @State private var pendingInspectionPenalty: Penalty = .none
-    @State private var solveScramble: String = ""
 
-    private var timerTextColor: Color {
-        if isHighlighted || viewModel.timerPhase == .ready {
-            return settings.activeTheme.accentColor
+    private var timerDisplayColor: Color {
+        switch viewModel.timerPhase {
+        case .holding:
+            return .orange
+        case .ready:
+            return .green
+        case .inspecting(_, let isPlusTwo, let warningLevel):
+            if isPlusTwo { return .orange }
+            if warningLevel >= 2 { return .red }
+            if warningLevel == 1 { return .orange }
+            return settings.activeTheme.timerTextColor(style: settings.activeTextStyle)
+        default:
+            if viewModel.isTimerHighlighted {
+                return .green
+            }
+            return settings.activeTheme.timerTextColor(style: settings.activeTextStyle)
         }
-        return settings.activeTheme.timerTextColor(style: settings.activeTextStyle)
     }
 
     private var baseTimerFontSize: CGFloat {
@@ -39,9 +40,11 @@ struct TimerView: View {
 
     var body: some View {
         let theme = settings.activeTheme
-        let isHiddenWhileRunning = viewModel.timerPhase == .running || viewModel.timerPhase == .ready || isInspecting
+        let hideChrome = viewModel.timerPhase.isChromeHidden
 
         ZStack {
+            ThemeBackgroundView(theme: theme)
+
             // PB ripple animation
             Circle()
                 .stroke(theme.accentColor.opacity(rippleOpacity), lineWidth: 4)
@@ -50,227 +53,319 @@ struct TimerView: View {
 
             // Full-area touch surface for starting/stopping
             TimerTouchView(
-                onTouchDown: handleTouchDown,
-                onTouchUp: handleTouchUp,
-                onTouchCancelled: handleTouchCancelled
+                onTouchDown: viewModel.handleTimerTouchDown,
+                onTouchUp: viewModel.handleTimerTouchUp,
+                onTouchCancelled: viewModel.handleTimerTouchCancelled
             )
             .ignoresSafeArea()
 
-            VStack(spacing: 8) {
-                // Scramble box
-                if (settings.scrambleEnabled || viewModel.isTrainerMode) && !isHiddenWhileRunning {
-                    scrambleCard(theme: theme)
-                        .padding(.horizontal, 14)
-                        .padding(.top, 10)
+            VStack(spacing: 12) {
+                // Scramble Card
+                if (settings.scrambleEnabled || viewModel.isTrainerMode) && !hideChrome {
+                    scrambleSection(theme: theme)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 8)
                         .transition(.move(edge: .top).combined(with: .opacity))
                 }
 
                 // PB / PW Banner
-                if let pbMsg = viewModel.pbMessage, !isHiddenWhileRunning {
-                    HStack(spacing: 6) {
-                        Image(systemName: viewModel.isPersonalBestCelebration ? "sparkles" : "exclamationmark.triangle")
-                        Text(pbMsg)
-                            .font(.quicksand(15, bold: true))
-                    }
-                    .foregroundStyle(theme.baseTimerTextColor)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 6)
-                    .background(Capsule().fill(theme.baseTimerTextColor.opacity(0.15)))
-                    .transition(.scale.combined(with: .opacity))
+                if let pbMsg = viewModel.pbMessage, !hideChrome {
+                    Label(pbMsg, systemImage: viewModel.isPersonalBestCelebration ? "sparkles" : "exclamationmark.triangle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(theme.isSystemAdaptive ? Color.primary : theme.baseTimerTextColor)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 6)
+                        .background(.ultraThinMaterial, in: Capsule())
+                        .transition(.scale.combined(with: .opacity))
                 }
 
-                Spacer(minLength: 8)
+                Spacer(minLength: 12)
 
-                // Inspection label
-                if isInspecting {
-                    Text("INSPECTION")
-                        .font(.quicksand(15, bold: true))
-                        .tracking(2.0)
-                        .foregroundStyle(theme.baseTimerTextColor.opacity(0.85))
-                }
+                // Phase status caption
+                phaseCaption(theme: theme)
 
-                // Chronometer display
+                // Chronometer readout
                 chronometerDisplay(theme: theme)
-                    .scaleEffect(viewModel.timerPhase == .running ? 1.12 : 1.0)
-                    .animation(.easeOut(duration: settings.animationDuration), value: viewModel.timerPhase == .running)
+                    .scaleEffect(viewModel.timerPhase.isRunning ? 1.12 : 1.0)
+                    .animation(.easeOut(duration: settings.animationDuration), value: viewModel.timerPhase.isRunning)
                     .allowsHitTesting(false)
 
-                // Quick actions bar (after a solve)
-                if !isHiddenWhileRunning && (viewModel.showQuickActions || viewModel.showUndoPenalty) && viewModel.lastSolve != nil {
+                // Post-solve quick actions
+                if !hideChrome && (viewModel.showQuickActions || viewModel.showUndoPenalty) && viewModel.lastSolve != nil {
                     quickActionsBar(theme: theme)
                         .padding(.top, 4)
                         .transition(.opacity.combined(with: .scale))
                 }
 
-                // Cancel button while running/inspecting
-                if isHiddenWhileRunning && settings.backCancelEnabled {
+                // Cancel button while inspecting/running
+                if hideChrome && settings.backCancelEnabled {
                     Button {
-                        cancelSolve()
+                        viewModel.cancelActiveSolve()
                     } label: {
-                        Text("Cancel")
-                            .font(.quicksand(13, bold: true))
-                            .foregroundStyle(theme.baseTimerTextColor.opacity(0.65))
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 6)
-                            .background(Capsule().fill(theme.baseTimerTextColor.opacity(0.12)))
+                        Label("Cancel", systemImage: "xmark")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(theme.isSystemAdaptive ? Color.secondary : theme.baseTimerTextColor.opacity(0.8))
+                            .padding(.horizontal, 18)
+                            .padding(.vertical, 9)
+                            .background(.ultraThinMaterial, in: Capsule())
                     }
-                    .padding(.top, 20)
+                    .padding(.top, 24)
                 }
 
-                Spacer(minLength: 8)
+                Spacer(minLength: 12)
 
-                // Bottom Stats + Scramble Preview
-                if !isHiddenWhileRunning {
+                // Bottom session summary & scramble preview
+                if !hideChrome {
                     bottomInfoRow(theme: theme)
-                        .padding(.horizontal, 14)
-                        .padding(.bottom, 10)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 12)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
         }
-        .animation(.easeInOut(duration: settings.animationDuration), value: isHiddenWhileRunning)
-        .onChange(of: viewModel.isPersonalBestCelebration) { _, isPB in
-            if isPB {
-                triggerRipple()
+        .animation(.easeInOut(duration: settings.animationDuration), value: hideChrome)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(theme.isSystemAdaptive ? .automatic : .hidden, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Menu {
+                    ForEach(viewModel.availableCategories, id: \.self) { category in
+                        Button {
+                            viewModel.selectCategory(category)
+                        } label: {
+                            HStack {
+                                Text(category)
+                                if category == viewModel.currentCategory {
+                                    Image(systemName: "checkmark")
+                                }
+                            }
+                        }
+                    }
+                    Divider()
+                    Button {
+                        viewModel.activeSheet = .categoryPicker
+                    } label: {
+                        Label("Manage Categories…", systemImage: "tag")
+                    }
+                } label: {
+                    Image(systemName: "tag")
+                        .foregroundStyle(theme.isSystemAdaptive ? Color.accentColor : theme.baseTimerTextColor)
+                }
+                .accessibilityLabel("Categories")
+            }
+
+            ToolbarItem(placement: .principal) {
+                Button {
+                    viewModel.activeSheet = .puzzlePicker
+                } label: {
+                    HStack(spacing: 5) {
+                        Text(viewModel.headerTitle)
+                            .font(.headline)
+                        Text("· \(viewModel.currentCategory)")
+                            .font(.subheadline)
+                            .opacity(0.75)
+                        Image(systemName: "chevron.down")
+                            .font(.caption.weight(.bold))
+                    }
+                    .foregroundStyle(theme.isSystemAdaptive ? Color.primary : theme.baseTimerTextColor)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(.ultraThinMaterial, in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+
+            ToolbarItem(placement: .topBarTrailing) {
+                HStack(spacing: 4) {
+                    if viewModel.isTrainerMode {
+                        Button {
+                            viewModel.activeSheet = .trainerPicker(viewModel.currentTrainerSubset)
+                        } label: {
+                            Image(systemName: "checklist")
+                                .foregroundStyle(theme.isSystemAdaptive ? Color.accentColor : theme.baseTimerTextColor)
+                        }
+                        .accessibilityLabel("Select Trainer Cases")
+                    }
+                    if settings.manualEntryEnabled {
+                        Button {
+                            viewModel.activeSheet = .addTime
+                        } label: {
+                            Image(systemName: "plus")
+                                .foregroundStyle(theme.isSystemAdaptive ? Color.accentColor : theme.baseTimerTextColor)
+                        }
+                        .accessibilityLabel("Add Solve Time")
+                    }
+                }
             }
         }
+        .statusBarHidden(viewModel.timerPhase.isRunning)
+        .onChange(of: viewModel.isPersonalBestCelebration) { _, isPB in
+            if isPB { triggerRipple() }
+        }
         .onDisappear {
-            cancelTimers()
-            UIApplication.shared.isIdleTimerDisabled = false
+            if !viewModel.timerPhase.isRunning && !viewModel.timerPhase.isInspecting {
+                viewModel.cancelTimerTasks()
+                UIApplication.shared.isIdleTimerDisabled = false
+            }
         }
         .alert("Edit Scramble", isPresented: $showEditScramble) {
             TextField("Scramble moves", text: $editScrambleText)
-            Button("Done") {
-                viewModel.setCustomScramble(editScrambleText)
-            }
+            Button("Done") { viewModel.setCustomScramble(editScrambleText) }
             Button("Cancel", role: .cancel) {}
         }
         .alert("Add Comment", isPresented: $showCommentAlert) {
             TextField("Comment", text: $commentText)
-            Button("Save") {
-                viewModel.updateLastSolveComment(commentText)
-            }
+            Button("Save") { viewModel.updateLastSolveComment(commentText) }
             Button("Cancel", role: .cancel) {}
         }
         .alert("Delete Solve?", isPresented: $showDeleteConfirm) {
-            Button("Delete", role: .destructive) {
-                viewModel.deleteLastSolve()
-            }
+            Button("Delete", role: .destructive) { viewModel.deleteLastSolve() }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("This solve will be permanently removed.")
         }
     }
 
-    private var isInspecting: Bool {
-        if case .inspecting = viewModel.timerPhase { return true }
-        return false
-    }
-
     // MARK: - Subviews
 
-    private func scrambleCard(theme: AppTheme) -> some View {
-        let fontSize = 16.0 * (CGFloat(settings.scrambleTextSizePercent) / 100.0)
-        let hasBG = settings.showScrambleBackground
-        let fgColor = hasBG ? theme.cardTextColor : theme.baseTimerTextColor
+    @ViewBuilder
+    private func phaseCaption(theme: AppTheme) -> some View {
+        switch viewModel.timerPhase {
+        case .holding:
+            Text("HOLD…")
+                .font(.caption.weight(.bold))
+                .tracking(1.6)
+                .foregroundStyle(.orange)
+        case .ready:
+            Text("RELEASE TO START")
+                .font(.caption.weight(.bold))
+                .tracking(1.6)
+                .foregroundStyle(.green)
+        case .inspecting(_, let isPlusTwo, _):
+            Text(isPlusTwo ? "INSPECTION · +2" : "INSPECTION")
+                .font(.caption.weight(.bold))
+                .tracking(1.8)
+                .foregroundStyle(isPlusTwo ? .orange : theme.secondaryTimerTextColor)
+        default:
+            EmptyView()
+        }
+    }
 
-        return VStack(spacing: 8) {
-            HStack(spacing: 8) {
-                if viewModel.isGeneratingScramble {
-                    ProgressView()
-                        .tint(fgColor)
-                        .frame(maxWidth: .infinity, minHeight: 36)
-                } else {
-                    Text(viewModel.currentScramble)
-                        .font(.quicksand(fontSize, bold: false))
-                        .foregroundStyle(fgColor)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(5)
-                        .minimumScaleFactor(0.65)
-                        .frame(maxWidth: .infinity)
-                        .onTapGesture {
-                            if !viewModel.trainerNeedsSelection && !viewModel.currentScramble.isEmpty {
-                                viewModel.activeSheet = .scrambleZoom
-                            }
+    private func scrambleSection(theme: AppTheme) -> some View {
+        let fontSize = 16.0 * (CGFloat(settings.scrambleTextSizePercent) / 100.0)
+        let hasCard = settings.showScrambleBackground || theme.isSystemAdaptive
+        let fgColor = theme.isSystemAdaptive ? Color.primary : (settings.showScrambleBackground ? theme.cardTextColor : theme.baseTimerTextColor)
+
+        return VStack(spacing: 10) {
+            if viewModel.isGeneratingScramble {
+                ProgressView()
+                    .tint(fgColor)
+                    .frame(maxWidth: .infinity, minHeight: 38)
+            } else {
+                Text(viewModel.currentScramble)
+                    .font(.system(size: fontSize, weight: .medium, design: .rounded))
+                    .foregroundStyle(fgColor)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(3)
+                    .lineLimit(5)
+                    .minimumScaleFactor(0.65)
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        if viewModel.trainerNeedsSelection {
+                            viewModel.activeSheet = .trainerPicker(viewModel.currentTrainerSubset)
+                        } else if !viewModel.currentScramble.isEmpty {
+                            viewModel.activeSheet = .scrambleZoom
                         }
-                }
+                    }
             }
 
-            HStack(spacing: 20) {
-                if settings.showScrambleHints && !viewModel.isTrainerMode && viewModel.currentPuzzle == .threeByThree && settings.scrambleEnabled {
-                    scrambleToolButton(icon: "lightbulb", color: fgColor, disabled: !viewModel.canShowHint) {
-                        viewModel.computeHintsIfNeeded()
-                        viewModel.activeSheet = .scrambleHints
+            HStack(spacing: 18) {
+                if viewModel.isTrainerMode {
+                    Button {
+                        viewModel.activeSheet = .trainerPicker(viewModel.currentTrainerSubset)
+                    } label: {
+                        Label("Cases", systemImage: "checklist")
+                            .font(.caption.weight(.semibold))
                     }
-                }
-                if !viewModel.isTrainerMode {
-                    scrambleToolButton(icon: "pencil", color: fgColor) {
+                    .foregroundStyle(fgColor.opacity(0.85))
+                } else {
+                    if settings.showScrambleHints && viewModel.currentPuzzle == .threeByThree && settings.scrambleEnabled {
+                        scrambleAction(icon: "lightbulb", label: "Cross Hints", color: fgColor, disabled: !viewModel.canShowHint) {
+                            viewModel.computeHintsIfNeeded()
+                            viewModel.activeSheet = .scrambleHints
+                        }
+                    }
+                    scrambleAction(icon: "pencil", label: "Edit Scramble", color: fgColor) {
                         editScrambleText = viewModel.currentScramble
                         showEditScramble = true
                     }
-                }
-                if settings.manualEntryEnabled {
-                    scrambleToolButton(icon: "plus.circle", color: fgColor) {
-                        viewModel.activeSheet = .addTime
+                    scrambleAction(icon: "doc.on.doc", label: "Copy Scramble", color: fgColor, disabled: viewModel.currentScramble.isEmpty) {
+                        UIPasteboard.general.string = viewModel.currentScramble
+                        viewModel.showToast("Scramble copied")
                     }
                 }
-                scrambleToolButton(icon: "arrow.clockwise", color: fgColor) {
+                scrambleAction(icon: "arrow.clockwise", label: "New Scramble", color: fgColor) {
                     viewModel.generateNewScramble()
                 }
             }
+            .buttonStyle(.plain)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
         .background(
-            RoundedRectangle(cornerRadius: 14)
-                .fill(hasBG ? theme.cardBgColor.opacity(0.95) : .clear)
-                .shadow(color: .black.opacity(hasBG ? 0.12 : 0), radius: 5, y: 2)
+            Group {
+                if hasCard {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(theme.isSystemAdaptive ? Color(.secondarySystemGroupedBackground) : theme.cardBgColor.opacity(0.92))
+                        .shadow(color: .black.opacity(theme.isSystemAdaptive ? 0.05 : 0.12), radius: 6, y: 2)
+                }
+            }
         )
     }
 
-    private func scrambleToolButton(icon: String, color: Color, disabled: Bool = false, action: @escaping () -> Void) -> some View {
+    private func scrambleAction(icon: String, label: String, color: Color, disabled: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(color.opacity(disabled ? 0.35 : 0.85))
+                .foregroundStyle(color.opacity(disabled ? 0.3 : 0.8))
                 .frame(width: 34, height: 28)
         }
         .disabled(disabled)
-        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 
     @ViewBuilder
     private func chronometerDisplay(theme: AppTheme) -> some View {
         switch viewModel.timerPhase {
-        case .holding:
+        case .holding, .ready:
             let parts = TimeFormatter.splitComponents(0, showCentiseconds: settings.showCentiseconds)
             timeTextRow(main: parts.main, fraction: parts.fraction, suffix: nil)
-        case .ready:
-            let parts = TimeFormatter.splitComponents(0, showCentiseconds: settings.showCentiseconds)
-            timeTextRow(main: parts.main, fraction: parts.fraction, suffix: nil)
-        case .inspecting(let secs, let isPlusTwo):
+
+        case .inspecting(let secs, let isPlusTwo, _):
             Text(isPlusTwo ? "+2" : "\(secs)")
-                .font(.quicksand(baseTimerFontSize * 1.1, bold: true))
-                .monospacedDigit()
-                .foregroundStyle(isPlusTwo ? Color.orange : timerTextColor)
+                .font(.timerDisplay(baseTimerFontSize * 1.12))
+                .foregroundStyle(timerDisplayColor)
+
         case .running:
             if settings.hideTimeWhileRunning {
                 Text("SOLVING")
-                    .font(.quicksand(26, bold: true))
-                    .tracking(2)
-                    .foregroundStyle(timerTextColor.opacity(0.75))
+                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                    .tracking(2.5)
+                    .foregroundStyle(timerDisplayColor.opacity(0.75))
             } else {
                 TimelineView(.animation) { _ in
-                    let elapsedMs = max(0, Int64((CACurrentMediaTime() - runStartTime) * 1000.0))
+                    let elapsedMs = viewModel.currentRunElapsedMillis(at: CACurrentMediaTime())
                     let parts = TimeFormatter.splitComponents(elapsedMs, showCentiseconds: settings.showCentiseconds)
                     timeTextRow(main: parts.main, fraction: parts.fraction, suffix: nil)
                 }
             }
+
         case .idle:
             if viewModel.displayedPenalty == .dnf {
                 Text("DNF")
-                    .font(.quicksand(baseTimerFontSize, bold: true))
-                    .foregroundStyle(timerTextColor)
+                    .font(.timerDisplay(baseTimerFontSize))
+                    .foregroundStyle(timerDisplayColor)
             } else {
                 let parts = TimeFormatter.splitComponents(viewModel.displayedTimeMillis, showCentiseconds: settings.showCentiseconds)
                 let suffix = viewModel.displayedPenalty == .plusTwo ? "+" : nil
@@ -282,122 +377,126 @@ struct TimerView: View {
     private func timeTextRow(main: String, fraction: String?, suffix: String?) -> some View {
         HStack(alignment: .lastTextBaseline, spacing: 0) {
             Text(main)
-                .font(.quicksand(baseTimerFontSize, bold: true))
-                .monospacedDigit()
+                .font(.timerDisplay(baseTimerFontSize))
             if let fraction {
                 Text(fraction)
-                    .font(.quicksand(baseTimerFontSize * 0.62, bold: true))
-                    .monospacedDigit()
+                    .font(.timerDisplay(baseTimerFontSize * 0.6))
             }
             if let suffix {
                 Text(suffix)
-                    .font(.quicksand(baseTimerFontSize * 0.55, bold: true))
+                    .font(.timerDisplay(baseTimerFontSize * 0.5))
                     .padding(.leading, 2)
             }
         }
-        .foregroundStyle(timerTextColor)
+        .foregroundStyle(timerDisplayColor)
         .lineLimit(1)
-        .minimumScaleFactor(0.45)
+        .minimumScaleFactor(0.42)
         .padding(.horizontal, 16)
     }
 
     private func quickActionsBar(theme: AppTheme) -> some View {
-        HStack(spacing: 18) {
+        HStack(spacing: 10) {
             if viewModel.showUndoPenalty {
                 Button {
                     viewModel.applyQuickPenalty(.none)
                 } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "arrow.uturn.backward")
-                        Text("Undo")
-                    }
-                    .font(.quicksand(14, bold: true))
-                    .foregroundStyle(theme.baseTimerTextColor)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                    .background(Capsule().fill(theme.baseTimerTextColor.opacity(0.16)))
+                    Label("Undo Penalty", systemImage: "arrow.uturn.backward")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(theme.isSystemAdaptive ? Color.primary : theme.baseTimerTextColor)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .background(.ultraThinMaterial, in: Capsule())
                 }
             } else {
-                qaButton(icon: "xmark", label: "Delete", theme: theme) {
+                qaPill(icon: "trash", label: "Delete", tint: .red, theme: theme) {
                     showDeleteConfirm = true
                 }
-                qaButton(text: "DNF", theme: theme) {
-                    viewModel.applyQuickPenalty(.dnf)
-                }
-                qaButton(text: "+2", theme: theme) {
+                qaPill(text: "+2", label: "Plus Two", tint: .orange, theme: theme) {
                     viewModel.applyQuickPenalty(.plusTwo)
                 }
-                qaButton(icon: "text.bubble", label: "Comment", theme: theme) {
+                qaPill(text: "DNF", label: "Did Not Finish", tint: .red, theme: theme) {
+                    viewModel.applyQuickPenalty(.dnf)
+                }
+                qaPill(icon: "text.bubble", label: "Comment", tint: theme.isSystemAdaptive ? .accentColor : theme.baseTimerTextColor, theme: theme) {
                     commentText = viewModel.lastSolve?.comment ?? ""
                     showCommentAlert = true
                 }
             }
         }
-        .padding(.horizontal, 16)
+        .buttonStyle(.plain)
     }
 
-    private func qaButton(icon: String? = nil, text: String? = nil, label: String = "", theme: AppTheme, action: @escaping () -> Void) -> some View {
+    private func qaPill(icon: String? = nil, text: String? = nil, label: String, tint: Color, theme: AppTheme, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Group {
                 if let icon {
                     Image(systemName: icon)
-                        .font(.system(size: 16, weight: .bold))
+                        .font(.system(size: 15, weight: .semibold))
                 } else if let text {
                     Text(text)
-                        .font(.quicksand(15, bold: true))
+                        .font(.subheadline.weight(.bold))
                 }
             }
-            .foregroundStyle(theme.baseTimerTextColor.opacity(0.9))
-            .frame(minWidth: 44, minHeight: 38)
+            .foregroundStyle(theme.isSystemAdaptive ? tint : theme.baseTimerTextColor)
+            .frame(minWidth: 46, minHeight: 38)
             .padding(.horizontal, 6)
-            .background(Capsule().fill(theme.baseTimerTextColor.opacity(0.14)))
+            .background(.ultraThinMaterial, in: Capsule())
         }
-        .accessibilityLabel(text ?? label)
-        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 
     private func bottomInfoRow(theme: AppTheme) -> some View {
-        HStack(alignment: .bottom, spacing: 12) {
-            if settings.showSessionStats {
-                VStack(alignment: .leading, spacing: 2) {
-                    if viewModel.showAverageRecordBadge {
-                        Text("NEW RECORD")
-                            .font(.quicksand(10, bold: true))
-                            .foregroundStyle(theme.baseTimerTextColor)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 6)
-                                    .stroke(theme.baseTimerTextColor, lineWidth: 1)
-                            )
-                            .padding(.bottom, 2)
+        GeometryReader { proxy in
+            HStack(alignment: .bottom, spacing: 12) {
+                if settings.showSessionStats {
+                    VStack(alignment: .leading, spacing: 3) {
+                        if viewModel.showAverageRecordBadge {
+                            Text("NEW RECORD")
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(theme.isSystemAdaptive ? Color.accentColor : theme.baseTimerTextColor)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 2)
+                                .background(
+                                    Capsule()
+                                        .stroke(theme.isSystemAdaptive ? Color.accentColor : theme.baseTimerTextColor, lineWidth: 1)
+                                )
+                                .padding(.bottom, 2)
+                        }
+                        statLine(n: 5, theme: theme)
+                        statLine(n: 12, theme: theme)
+                        statLine(n: 50, theme: theme)
+                        statLine(n: 100, theme: theme)
                     }
-                    statLine(n: 5, theme: theme)
-                    statLine(n: 12, theme: theme)
-                    statLine(n: 50, theme: theme)
-                    statLine(n: 100, theme: theme)
-                }
-                .foregroundStyle(theme.baseTimerTextColor.opacity(0.9))
-                .allowsHitTesting(false)
-            }
-
-            Spacer(minLength: 8)
-
-            // Scramble preview image
-            if settings.showScrambleImage, let visual = viewModel.scrambleVisualState {
-                let scale = settings.advancedTimerSettingsEnabled ? CGFloat(settings.scrambleImageSizePercent) / 100.0 : 1.0
-                let w = min(145 * scale, UIScreen.main.bounds.width * 0.44)
-                let h = w / CGFloat((viewModel.isTrainerMode ? .threeByThree : viewModel.currentPuzzle).previewAspectRatio)
-                ScramblePreviewView(visualState: visual, colorScheme: settings.colorScheme)
-                    .frame(width: w, height: h)
-                    .onTapGesture {
-                        viewModel.activeSheet = .scrambleZoom
-                    }
-            } else if settings.showSessionStats {
-                otherSessionStats(theme: theme)
+                    .foregroundStyle(theme.secondaryTimerTextColor)
                     .allowsHitTesting(false)
+                }
+
+                Spacer(minLength: 8)
+
+                if settings.showScrambleImage, let visual = viewModel.scrambleVisualState {
+                    let scale = settings.advancedTimerSettingsEnabled ? CGFloat(settings.scrambleImageSizePercent) / 100.0 : 1.0
+                    let maxW = min(140 * scale, proxy.size.width * 0.45)
+                    let aspect = CGFloat((viewModel.isTrainerMode ? .threeByThree : viewModel.currentPuzzle).previewAspectRatio)
+                    let h = maxW / aspect
+                    ScramblePreviewView(visualState: visual, colorScheme: settings.colorScheme)
+                        .frame(width: maxW, height: h)
+                        .padding(8)
+                        .background(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .fill(theme.isSystemAdaptive ? Color(.secondarySystemGroupedBackground) : Color.clear)
+                        )
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            viewModel.activeSheet = .scrambleZoom
+                        }
+                } else if settings.showSessionStats {
+                    otherSessionStats(theme: theme)
+                        .allowsHitTesting(false)
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         }
+        .frame(height: settings.showScrambleImage ? 128 : 88)
     }
 
     private func statLine(n: Int, theme: AppTheme) -> some View {
@@ -408,230 +507,26 @@ struct TimerView: View {
         let best = AverageCalculator.translate(bestRaw)
         let isRecord = settings.showAverageRecordEnabled && viewModel.hasStoppedTimerOnce && current > 0 && best > 0 && current <= best
         let value = TimeFormatter.convertTimeToString(current)
-        return Text("Ao\(n): \(value)")
-            .font(.quicksand(12.5, bold: isRecord))
-            .underline(isRecord)
-            .monospacedDigit()
+        return HStack(spacing: 4) {
+            Text("Ao\(n)")
+                .font(.caption.weight(.medium))
+            Text(value)
+                .font(.caption.weight(isRecord ? .bold : .semibold).monospacedDigit())
+                .foregroundStyle(isRecord ? (theme.isSystemAdaptive ? Color.accentColor : theme.baseTimerTextColor) : theme.secondaryTimerTextColor)
+                .underline(isRecord)
+        }
     }
 
     private func otherSessionStats(theme: AppTheme) -> some View {
         let s = viewModel.statistics
-        return VStack(alignment: .trailing, spacing: 2) {
-            Text("Dev: \(TimeFormatter.convertTimeToString(AverageCalculator.translate(s.sessionStdDeviation)))")
-            Text("Mean: \(TimeFormatter.convertTimeToString(AverageCalculator.translate(s.sessionMeanTime)))")
-            Text("Best: \(TimeFormatter.convertTimeToString(AverageCalculator.translate(s.sessionBestTime)))")
-            Text("Count: \(s.sessionNumSolves)")
+        return VStack(alignment: .trailing, spacing: 3) {
+            Text("Dev \(TimeFormatter.convertTimeToString(AverageCalculator.translate(s.sessionStdDeviation)))")
+            Text("Mean \(TimeFormatter.convertTimeToString(AverageCalculator.translate(s.sessionMeanTime)))")
+            Text("Best \(TimeFormatter.convertTimeToString(AverageCalculator.translate(s.sessionBestTime)))")
+            Text("Count \(s.sessionNumSolves)")
         }
-        .font(.quicksand(12.5))
-        .monospacedDigit()
-        .foregroundStyle(theme.baseTimerTextColor.opacity(0.9))
-    }
-
-    // MARK: - Touch State Machine
-
-    private func handleTouchDown() {
-        if holdingDNF {
-            return
-        }
-
-        switch viewModel.timerPhase {
-        case .running:
-            let elapsed = CACurrentMediaTime() - runStartTime
-            guard elapsed >= 0.08 else { return } // 80ms accidental-stop guard
-            stopSolve(elapsedMs: Int(elapsed * 1000.0))
-
-        case .inspecting:
-            if settings.holdToStartEnabled {
-                holdCancelled = false
-                startHoldTimer()
-            } else if settings.startCueEnabled {
-                isHighlighted = true
-            }
-
-        case .idle:
-            if viewModel.isGeneratingScramble && settings.scrambleEnabled && !viewModel.isTrainerMode {
-                return
-            }
-            if settings.inspectionEnabled {
-                return
-            }
-            if settings.holdToStartEnabled {
-                holdCancelled = false
-                viewModel.timerPhase = .holding
-                startHoldTimer()
-            } else {
-                viewModel.timerPhase = .ready
-                if settings.startCueEnabled {
-                    isHighlighted = true
-                }
-            }
-
-        case .holding, .ready:
-            break
-        }
-    }
-
-    private func handleTouchUp() {
-        if holdingDNF {
-            holdingDNF = false
-            return
-        }
-
-        switch viewModel.timerPhase {
-        case .holding:
-            holdCancelled = true
-            holdTask?.cancel()
-            viewModel.timerPhase = .idle
-            isHighlighted = false
-
-        case .ready:
-            holdTask?.cancel()
-            startSolve()
-
-        case .inspecting(_, let isPlusTwo):
-            if settings.holdToStartEnabled {
-                if isHighlighted {
-                    stopInspection()
-                    startSolve(withPenalty: isPlusTwo ? .plusTwo : .none)
-                } else {
-                    holdCancelled = true
-                    holdTask?.cancel()
-                }
-            } else {
-                stopInspection()
-                startSolve(withPenalty: isPlusTwo ? .plusTwo : .none)
-            }
-
-        case .idle:
-            if settings.inspectionEnabled && !(viewModel.isGeneratingScramble && settings.scrambleEnabled && !viewModel.isTrainerMode) {
-                startInspection()
-            }
-
-        case .running:
-            break
-        }
-    }
-
-    private func handleTouchCancelled() {
-        holdCancelled = true
-        holdTask?.cancel()
-        isHighlighted = false
-        if viewModel.timerPhase == .holding || viewModel.timerPhase == .ready {
-            viewModel.timerPhase = .idle
-        }
-    }
-
-    private func startHoldTimer() {
-        holdTask?.cancel()
-        holdTask = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(500))
-            guard !Task.isCancelled, !holdCancelled else { return }
-            isHighlighted = true
-            InspectionFeedback.triggerReadyCue()
-            if !isInspecting {
-                viewModel.timerPhase = .ready
-            }
-        }
-    }
-
-    private func startInspection() {
-        cancelTimers()
-        let total = settings.inspectionTime
-        inspectionStartTime = CACurrentMediaTime()
-        didFireFirstWarning = false
-        didFireSecondWarning = false
-        viewModel.pbMessage = nil
-        viewModel.showQuickActions = false
-        viewModel.showUndoPenalty = false
-        viewModel.timerPhase = .inspecting(secondsRemaining: total, isPlusTwo: false)
-        UIApplication.shared.isIdleTimerDisabled = true
-
-        let warn1 = total == 15 ? 8 : Int(Double(total) * 0.5)
-        let warn2 = total == 15 ? 12 : Int(Double(total) * 0.8)
-
-        inspectionTask = Task { @MainActor in
-            while !Task.isCancelled {
-                let elapsed = CACurrentMediaTime() - inspectionStartTime
-                if settings.inspectionAlertEnabled {
-                    if !didFireFirstWarning && elapsed >= Double(warn1) {
-                        didFireFirstWarning = true
-                        InspectionFeedback.trigger(alertType: settings.inspectionAlertType, strong: false)
-                    }
-                    if !didFireSecondWarning && elapsed >= Double(warn2) {
-                        didFireSecondWarning = true
-                        InspectionFeedback.trigger(alertType: settings.inspectionAlertType, strong: true)
-                    }
-                }
-                if elapsed >= Double(total + 2) {
-                    // Auto DNF after +2 window
-                    holdingDNF = true
-                    stopInspection()
-                    viewModel.timerPhase = .idle
-                    UIApplication.shared.isIdleTimerDisabled = false
-                    viewModel.recordSolve(elapsedMillis: 0, penalty: .dnf, scramble: viewModel.currentScramble)
-                    if settings.scrambleEnabled || viewModel.isTrainerMode {
-                        viewModel.generateNewScramble()
-                    }
-                    return
-                } else if elapsed >= Double(total) {
-                    viewModel.timerPhase = .inspecting(secondsRemaining: 0, isPlusTwo: true)
-                } else {
-                    let rem = max(1, total - Int(elapsed))
-                    viewModel.timerPhase = .inspecting(secondsRemaining: rem, isPlusTwo: false)
-                }
-                try? await Task.sleep(for: .milliseconds(100))
-            }
-        }
-    }
-
-    private func stopInspection() {
-        inspectionTask?.cancel()
-        inspectionTask = nil
-    }
-
-    private func startSolve(withPenalty penalty: Penalty = .none) {
-        pendingInspectionPenalty = penalty
-        solveScramble = viewModel.currentScramble
-        isHighlighted = false
-        viewModel.pbMessage = nil
-        viewModel.isPersonalBestCelebration = false
-        viewModel.isPersonalWorstAlert = false
-        viewModel.showQuickActions = false
-        viewModel.showUndoPenalty = false
-        runStartTime = CACurrentMediaTime()
-        viewModel.timerPhase = .running
-        UIApplication.shared.isIdleTimerDisabled = true
-
-        if settings.scrambleEnabled || viewModel.isTrainerMode {
-            viewModel.generateNewScramble()
-        }
-    }
-
-    private func stopSolve(elapsedMs: Int) {
-        viewModel.timerPhase = .idle
-        UIApplication.shared.isIdleTimerDisabled = false
-        let pen = pendingInspectionPenalty
-        pendingInspectionPenalty = .none
-        viewModel.recordSolve(elapsedMillis: elapsedMs, penalty: pen, scramble: solveScramble)
-    }
-
-    private func cancelSolve() {
-        cancelTimers()
-        isHighlighted = false
-        pendingInspectionPenalty = .none
-        viewModel.timerPhase = .idle
-        UIApplication.shared.isIdleTimerDisabled = false
-        viewModel.displayedTimeMillis = 0
-        viewModel.displayedPenalty = .none
-        viewModel.showQuickActions = false
-        viewModel.showUndoPenalty = false
-    }
-
-    private func cancelTimers() {
-        holdTask?.cancel()
-        inspectionTask?.cancel()
-        holdTask = nil
-        inspectionTask = nil
+        .font(.caption.weight(.medium).monospacedDigit())
+        .foregroundStyle(theme.secondaryTimerTextColor)
     }
 
     private func triggerRipple() {

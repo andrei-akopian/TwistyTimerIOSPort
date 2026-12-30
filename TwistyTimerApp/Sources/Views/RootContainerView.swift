@@ -6,73 +6,70 @@ struct RootContainerView: View {
     @Bindable var settings: AppSettings
 
     var body: some View {
-        ZStack(alignment: .leading) {
-            Group {
-                switch viewModel.destination {
-                case .timer, .trainer:
-                    TimerShellView(viewModel: viewModel, settings: settings)
-                case .algorithms(let subset):
-                    AlgListView(viewModel: viewModel, settings: settings, subset: subset)
+        ZStack {
+            TabView(selection: $viewModel.selectedMainTab) {
+                NavigationStack {
+                    TimerView(viewModel: viewModel, settings: settings)
+                        .toolbar(viewModel.isTimerChromeHidden ? .hidden : .visible, for: .tabBar)
+                        .toolbar(viewModel.isTimerChromeHidden ? .hidden : .visible, for: .navigationBar)
                 }
-            }
-            .disabled(viewModel.isDrawerOpen)
+                .tabItem {
+                    Label("Timer", systemImage: "timer")
+                }
+                .tag(MainTab.timer)
 
-            // Scrim overlay
-            if viewModel.isDrawerOpen {
-                Color.black.opacity(0.42)
-                    .ignoresSafeArea()
-                    .onTapGesture {
-                        withAnimation(.easeInOut(duration: 0.22)) {
-                            viewModel.isDrawerOpen = false
-                        }
-                    }
-                    .transition(.opacity)
-            }
+                NavigationStack {
+                    TimesListView(viewModel: viewModel, settings: settings)
+                }
+                .tabItem {
+                    Label("Solves", systemImage: "list.bullet.rectangle")
+                }
+                .tag(MainTab.solves)
 
-            // Slide-out Navigation Drawer
-            if viewModel.isDrawerOpen {
-                NavigationDrawerView(viewModel: viewModel, settings: settings)
-                    .frame(width: min(300, UIScreen.main.bounds.width * 0.8))
-                    .transition(.move(edge: .leading))
-                    .zIndex(2)
+                NavigationStack {
+                    StatsGraphView(viewModel: viewModel, settings: settings)
+                }
+                .tabItem {
+                    Label("Stats", systemImage: "chart.xyaxis.line")
+                }
+                .tag(MainTab.stats)
+
+                NavigationStack {
+                    AlgListView(viewModel: viewModel, settings: settings)
+                }
+                .tabItem {
+                    Label("Algorithms", systemImage: "square.grid.3x3")
+                }
+                .tag(MainTab.algorithms)
+
+                NavigationStack {
+                    SettingsView(viewModel: viewModel, settings: settings)
+                }
+                .tabItem {
+                    Label("Settings", systemImage: "gearshape")
+                }
+                .tag(MainTab.settings)
             }
+            .tint(settings.activeTheme.isSystemAdaptive ? Color.accentColor : settings.activeTheme.itemListActionColor)
 
             // Toast overlay
             if let message = viewModel.toastMessage {
                 VStack {
                     Spacer()
                     Text(message)
-                        .font(.quicksand(14, bold: true))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 18)
                         .padding(.vertical, 10)
-                        .background(Capsule().fill(Color.black.opacity(0.82)))
-                        .padding(.bottom, 74)
+                        .background(.black.opacity(0.82), in: Capsule())
+                        .padding(.bottom, 96)
                 }
                 .frame(maxWidth: .infinity)
                 .allowsHitTesting(false)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
-                .zIndex(3)
             }
         }
-        .animation(.easeInOut(duration: 0.22), value: viewModel.isDrawerOpen)
         .animation(.easeInOut(duration: 0.2), value: viewModel.toastMessage)
-        .gesture(
-            DragGesture(minimumDistance: 24, coordinateSpace: .local)
-                .onEnded { value in
-                    if !viewModel.isTimerActiveOrInspecting {
-                        if !viewModel.isDrawerOpen && value.startLocation.x < 24 && value.translation.width > 60 {
-                            withAnimation(.easeInOut(duration: 0.22)) {
-                                viewModel.isDrawerOpen = true
-                            }
-                        } else if viewModel.isDrawerOpen && value.translation.width < -60 {
-                            withAnimation(.easeInOut(duration: 0.22)) {
-                                viewModel.isDrawerOpen = false
-                            }
-                        }
-                    }
-                }
-        )
         .sheet(item: $viewModel.activeSheet) { sheet in
             sheetContent(for: sheet)
         }
@@ -93,10 +90,6 @@ struct RootContainerView: View {
             ColorSchemeSheet(settings: settings)
         case .exportImport:
             ExportImportSheet(viewModel: viewModel, settings: settings)
-        case .settings:
-            SettingsView(viewModel: viewModel, settings: settings)
-        case .about:
-            AboutView()
         case .addTime:
             AddTimeSheet(viewModel: viewModel, settings: settings)
         case .scrambleHints:

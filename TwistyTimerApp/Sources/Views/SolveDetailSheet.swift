@@ -25,16 +25,15 @@ struct SolveDetailSheet: View {
                     VStack(spacing: 4) {
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             Text(solve.penalty == .dnf ? "DNF" : TimeFormatter.convertTimeToString(solve.time))
-                                .font(.quicksand(46, bold: true))
-                                .monospacedDigit()
+                                .font(.timerDisplay(46))
                             if solve.penalty == .plusTwo {
                                 Text("+2")
-                                    .font(.quicksand(18, bold: true))
+                                    .font(.title3.weight(.bold))
                                     .foregroundStyle(.orange)
                             }
                         }
                         Text(dateFormatter.string(from: Date(timeIntervalSince1970: Double(solve.date) / 1000.0)))
-                            .font(.quicksand(13))
+                            .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
                     .padding(.top, 8)
@@ -58,21 +57,21 @@ struct SolveDetailSheet: View {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
                             Label("Comment", systemImage: "text.bubble")
-                                .font(.quicksand(14, bold: true))
+                                .font(.subheadline.weight(.semibold))
                             Spacer()
                             Button("Edit") {
                                 commentDraft = solve.comment
                                 editingComment = true
                             }
-                            .font(.quicksand(13, bold: true))
+                            .font(.subheadline.weight(.medium))
                         }
                         if solve.comment.isEmpty {
                             Text("No comment")
-                                .font(.quicksand(13))
+                                .font(.subheadline)
                                 .foregroundStyle(.secondary)
                         } else {
                             Text(solve.comment)
-                                .font(.quicksand(14))
+                                .font(.body)
                         }
                     }
                     .padding()
@@ -87,7 +86,7 @@ struct SolveDetailSheet: View {
                             } label: {
                                 HStack {
                                     Text(solve.scramble)
-                                        .font(.quicksand(14))
+                                        .font(.system(.subheadline, design: .monospaced))
                                         .multilineTextAlignment(.leading)
                                         .foregroundStyle(.primary)
                                     Spacer()
@@ -115,7 +114,7 @@ struct SolveDetailSheet: View {
                         let shareText = "\(TimeFormatter.convertTimeToString(solve.time))s\n\(solve.comment)\n\(solve.scramble)"
                         ShareLink(item: shareText) {
                             Label("Share Solve", systemImage: "square.and.arrow.up")
-                                .font(.quicksand(15, bold: true))
+                                .font(.headline)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 12)
                                 .background(RoundedRectangle(cornerRadius: 12).fill(Color.accentColor.opacity(0.15)))
@@ -131,7 +130,7 @@ struct SolveDetailSheet: View {
                                 solve.isHistory ? "Move to Session" : "Move to History",
                                 systemImage: solve.isHistory ? "arrow.uturn.backward.circle" : "archivebox"
                             )
-                            .font(.quicksand(15, bold: true))
+                            .font(.headline)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
                             .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemGroupedBackground)))
@@ -142,7 +141,7 @@ struct SolveDetailSheet: View {
                             dismiss()
                         } label: {
                             Label("Delete Solve", systemImage: "trash")
-                                .font(.quicksand(15, bold: true))
+                                .font(.headline)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 12)
                                 .background(RoundedRectangle(cornerRadius: 12).fill(Color.red.opacity(0.12)))

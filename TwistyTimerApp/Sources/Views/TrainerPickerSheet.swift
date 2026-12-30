@@ -20,20 +20,21 @@ struct TrainerPickerSheet: View {
                         selectedCases = Set(items.map { $0.name })
                         save()
                     }
-                    .font(.quicksand(13, bold: true))
+                    .font(.subheadline.weight(.semibold))
 
                     Button("Clear All") {
                         selectedCases.removeAll()
                         save()
                     }
-                    .font(.quicksand(13, bold: true))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
 
                     Spacer()
 
                     Text("\(selectedCases.count) / \(items.count)")
-                        .font(.quicksand(13, bold: true))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.secondary)
+                        .monospacedDigit()
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
@@ -65,11 +66,11 @@ struct TrainerPickerSheet: View {
                                     HStack(spacing: 4) {
                                         if isSelected {
                                             Image(systemName: "checkmark.circle.fill")
-                                                .font(.system(size: 12))
-                                                .foregroundStyle(.blue)
+                                                .font(.caption)
+                                                .foregroundStyle(Color.accentColor)
                                         }
                                         Text(item.name)
-                                            .font(.quicksand(12.5, bold: true))
+                                            .font(.caption.weight(.semibold))
                                             .foregroundStyle(.primary)
                                     }
                                 }
@@ -81,7 +82,7 @@ struct TrainerPickerSheet: View {
                                 )
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 12)
-                                        .stroke(isSelected ? Color.blue : .clear, lineWidth: 2)
+                                        .stroke(isSelected ? Color.accentColor : .clear, lineWidth: 2)
                                 )
                             }
                             .buttonStyle(.plain)

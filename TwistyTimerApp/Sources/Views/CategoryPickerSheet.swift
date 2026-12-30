@@ -17,48 +17,7 @@ struct CategoryPickerSheet: View {
         NavigationStack {
             List {
                 ForEach(categories, id: \.self) { category in
-                    Button {
-                        viewModel.selectCategory(category)
-                        dismiss()
-                    } label: {
-                        HStack {
-                            Text(category)
-                                .font(.quicksand(16, bold: category == viewModel.currentCategory))
-                                .foregroundStyle(.primary)
-                            Spacer()
-                            if category == viewModel.currentCategory {
-                                Image(systemName: "checkmark")
-                                    .foregroundStyle(.blue)
-                            }
-                        }
-                    }
-                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        Button(role: .destructive) {
-                            deleteTarget = category
-                        } label: {
-                            Label("Delete", systemImage: "trash")
-                        }
-                        Button {
-                            renameTarget = category
-                            renameText = category
-                        } label: {
-                            Label("Rename", systemImage: "pencil")
-                        }
-                        .tint(.blue)
-                    }
-                    .contextMenu {
-                        Button {
-                            renameTarget = category
-                            renameText = category
-                        } label: {
-                            Label("Rename", systemImage: "pencil")
-                        }
-                        Button(role: .destructive) {
-                            deleteTarget = category
-                        } label: {
-                            Label("Delete", systemImage: "trash")
-                        }
-                    }
+                    categoryRow(category)
                 }
             }
             .navigationTitle("Categories")
@@ -100,8 +59,8 @@ struct CategoryPickerSheet: View {
                     let trimmed = renameText.trimmingCharacters(in: .whitespacesAndNewlines)
                     guard trimmed.count >= 2 && trimmed.count <= 32 else { return }
                     viewModel.database.renameSubtype(puzzle: viewModel.activePuzzleKey, oldName: oldName, newName: trimmed)
-                    if case .trainer(let subset) = viewModel.destination {
-                        settings.renameTrainerCategory(subset: subset, from: oldName, to: trimmed)
+                    if viewModel.isTrainerMode {
+                        settings.renameTrainerCategory(subset: viewModel.currentTrainerSubset, from: oldName, to: trimmed)
                     }
                     renameTarget = nil
                     refreshCategories()
@@ -126,6 +85,53 @@ struct CategoryPickerSheet: View {
                 if let target = deleteTarget {
                     Text("All solves in \"\(target)\" will be permanently deleted.")
                 }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func categoryRow(_ category: String) -> some View {
+        let isCurrent = category == viewModel.currentCategory
+        Button {
+            viewModel.selectCategory(category)
+            dismiss()
+        } label: {
+            HStack {
+                Text(category)
+                    .fontWeight(isCurrent ? .semibold : .regular)
+                    .foregroundStyle(.primary)
+                Spacer()
+                if isCurrent {
+                    Image(systemName: "checkmark")
+                        .foregroundStyle(Color.accentColor)
+                }
+            }
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button(role: .destructive) {
+                deleteTarget = category
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+            Button {
+                renameTarget = category
+                renameText = category
+            } label: {
+                Label("Rename", systemImage: "pencil")
+            }
+            .tint(.blue)
+        }
+        .contextMenu {
+            Button {
+                renameTarget = category
+                renameText = category
+            } label: {
+                Label("Rename", systemImage: "pencil")
+            }
+            Button(role: .destructive) {
+                deleteTarget = category
+            } label: {
+                Label("Delete", systemImage: "trash")
             }
         }
     }

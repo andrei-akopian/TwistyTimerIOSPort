@@ -10,7 +10,7 @@ struct ScrambleHintsSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     Text(viewModel.currentScramble)
-                        .font(.quicksand(15, bold: true))
+                        .font(.system(.subheadline, design: .monospaced).weight(.medium))
                         .padding()
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemGroupedBackground)))
@@ -19,21 +19,21 @@ struct ScrambleHintsSheet: View {
                         HStack(spacing: 10) {
                             ProgressView()
                             Text("Calculating optimal cross solutions…")
-                                .font(.quicksand(14))
+                                .font(.subheadline)
                                 .foregroundStyle(.secondary)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 24)
                     } else if let text = viewModel.crossHintText, !text.isEmpty {
                         Text(text)
-                            .font(.system(size: 14, design: .monospaced))
+                            .font(.system(.subheadline, design: .monospaced))
                             .textSelection(.enabled)
                             .padding()
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemGroupedBackground)))
                     } else {
                         Text("No hints available. Make sure at least one face is enabled in Settings → Cross Hint Faces.")
-                            .font(.quicksand(14))
+                            .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .padding()
                     }

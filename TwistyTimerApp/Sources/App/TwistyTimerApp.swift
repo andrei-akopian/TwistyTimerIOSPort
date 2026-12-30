@@ -13,17 +13,24 @@ struct TwistyTimerApp: App {
             let url = try DatabaseManager.defaultDatabaseURL()
             db = try DatabaseManager(path: url.path)
         } catch {
-            // Fallback to in-memory database only if filesystem fails unexpectedly
             db = try! DatabaseManager(path: ":memory:")
         }
         _settings = State(initialValue: loadedSettings)
         _viewModel = State(initialValue: AppViewModel(database: db, settings: loadedSettings))
     }
 
+    private var preferredScheme: ColorScheme? {
+        let theme = settings.activeTheme
+        if theme.isSystemAdaptive {
+            return nil
+        }
+        return theme.isLightTheme ? .light : .dark
+    }
+
     var body: some Scene {
         WindowGroup {
             RootContainerView(viewModel: viewModel, settings: settings)
-                .preferredColorScheme(settings.activeTheme.isDarkerTheme ? .dark : nil)
+                .preferredColorScheme(preferredScheme)
         }
     }
 }

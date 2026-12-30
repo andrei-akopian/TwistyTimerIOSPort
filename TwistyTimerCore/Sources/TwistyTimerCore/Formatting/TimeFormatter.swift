@@ -36,8 +36,7 @@ public enum TimeFormatter {
         }
 
         if hours > 0 {
-            result += "\(hours)h "
-            result += "\(minutes):"
+            result += String(format: "%dh %02d:", hours, minutes)
         } else if minutes > 0 {
             result += "\(minutes):"
         }
@@ -49,12 +48,8 @@ public enum TimeFormatter {
         }
 
         if format == .default {
-            var millis = time % 1000
-            if millis >= 10 {
-                millis /= 10
-            }
-            result += "."
-            result += millis >= 10 ? "\(millis)" : "0\(millis)"
+            let centis = (time % 1000) / 10
+            result += String(format: ".%02d", centis)
         }
 
         return result
@@ -136,8 +131,9 @@ public enum TimeFormatter {
         let len = chars.count
         if len == 0 {
             return ""
-        } else if len <= 2 {
-            // 1 -> 0.01? Note Android does `s.insert(0, "0.")`, so "1" -> "0.1", "12" -> "0.12"
+        } else if len == 1 {
+            return "0.0" + trimmed
+        } else if len == 2 {
             return "0." + trimmed
         } else if len == 3 {
             chars.insert(".", at: 1)

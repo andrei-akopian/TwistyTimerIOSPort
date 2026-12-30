@@ -22,7 +22,7 @@ struct AddTimeSheet: View {
                 Section("Time") {
                     TextField("e.g. 1234 → 12.34", text: $rawDigits)
                         .keyboardType(.numberPad)
-                        .font(.quicksand(26, bold: true))
+                        .font(.timerDisplay(26))
                         .focused($isFocused)
                         .onChange(of: rawDigits) { _, newValue in
                             let digitsOnly = String(newValue.filter { $0.isNumber }.prefix(8))
@@ -36,8 +36,7 @@ struct AddTimeSheet: View {
                             Text("Parsed time")
                             Spacer()
                             Text(formattedTime)
-                                .font(.quicksand(18, bold: true))
-                                .monospacedDigit()
+                                .font(.timerDisplay(18))
                         }
                     }
                 }

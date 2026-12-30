@@ -7,56 +7,51 @@ struct ColorSchemeSheet: View {
     @State private var showResetConfirm = false
 
     var body: some View {
+        let previewState = PuzzleVisualState.simulate(puzzle: .threeByThree, scramble: "R U R' U' F R F' L' U2 L")
+
         NavigationStack {
-            VStack(spacing: 24) {
-                Text("Customize each face color used on scramble previews and algorithm diagrams.")
-                    .font(.quicksand(13.5))
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 24)
-                    .padding(.top, 12)
+            Form {
+                Section {
+                    ScramblePreviewView(visualState: previewState, colorScheme: settings.colorScheme)
+                        .aspectRatio(4.0 / 3.0, contentMode: .fit)
+                        .frame(maxWidth: .infinity, maxHeight: 160)
+                        .padding(.vertical, 8)
+                } header: {
+                    Text("Live Preview")
+                }
 
-                // Interactive cube net layout (4x3)
-                VStack(spacing: 12) {
-                    HStack {
-                        facePicker(title: "Top (U)", hex: Binding(
-                            get: { settings.colorScheme.top },
-                            set: { settings.colorScheme.top = $0 }
-                        ))
-                    }
-                    HStack(spacing: 12) {
-                        facePicker(title: "Left (L)", hex: Binding(
-                            get: { settings.colorScheme.left },
-                            set: { settings.colorScheme.left = $0 }
-                        ))
-                        facePicker(title: "Front (F)", hex: Binding(
-                            get: { settings.colorScheme.front },
-                            set: { settings.colorScheme.front = $0 }
-                        ))
-                        facePicker(title: "Right (R)", hex: Binding(
-                            get: { settings.colorScheme.right },
-                            set: { settings.colorScheme.right = $0 }
-                        ))
-                        facePicker(title: "Back (B)", hex: Binding(
-                            get: { settings.colorScheme.back },
-                            set: { settings.colorScheme.back = $0 }
-                        ))
-                    }
-                    HStack {
-                        facePicker(title: "Down (D)", hex: Binding(
-                            get: { settings.colorScheme.down },
-                            set: { settings.colorScheme.down = $0 }
-                        ))
+                Section("Face Colors") {
+                    colorRow("Top (U)", hex: Binding(
+                        get: { settings.colorScheme.top },
+                        set: { settings.colorScheme.top = $0 }
+                    ))
+                    colorRow("Down (D)", hex: Binding(
+                        get: { settings.colorScheme.down },
+                        set: { settings.colorScheme.down = $0 }
+                    ))
+                    colorRow("Front (F)", hex: Binding(
+                        get: { settings.colorScheme.front },
+                        set: { settings.colorScheme.front = $0 }
+                    ))
+                    colorRow("Back (B)", hex: Binding(
+                        get: { settings.colorScheme.back },
+                        set: { settings.colorScheme.back = $0 }
+                    ))
+                    colorRow("Left (L)", hex: Binding(
+                        get: { settings.colorScheme.left },
+                        set: { settings.colorScheme.left = $0 }
+                    ))
+                    colorRow("Right (R)", hex: Binding(
+                        get: { settings.colorScheme.right },
+                        set: { settings.colorScheme.right = $0 }
+                    ))
+                }
+
+                Section {
+                    Button("Reset to Default Colors", role: .destructive) {
+                        showResetConfirm = true
                     }
                 }
-                .padding()
-
-                Button("Reset to Default Colors", role: .destructive) {
-                    showResetConfirm = true
-                }
-                .font(.quicksand(14, bold: true))
-
-                Spacer()
             }
             .navigationTitle("Cube Color Scheme")
             .navigationBarTitleDisplayMode(.inline)
@@ -74,28 +69,11 @@ struct ColorSchemeSheet: View {
         }
     }
 
-    private func facePicker(title: String, hex: Binding<String>) -> some View {
-        let colorBinding = Binding<Color>(
+    private func colorRow(_ title: String, hex: Binding<String>) -> some View {
+        let binding = Binding<Color>(
             get: { Color(hex: hex.wrappedValue) },
             set: { hex.wrappedValue = $0.toHex6 }
         )
-        return VStack(spacing: 6) {
-            ColorPicker("", selection: colorBinding, supportsOpacity: false)
-                .labelsHidden()
-                .scaleEffect(1.4)
-                .frame(width: 52, height: 52)
-                .background(
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(Color(hex: hex.wrappedValue))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10)
-                                .stroke(Color.black.opacity(0.25), lineWidth: 1)
-                        )
-                )
-            Text(title)
-                .font(.quicksand(11, bold: true))
-                .foregroundStyle(.secondary)
-        }
-        .frame(width: 72)
+        return ColorPicker(title, selection: binding, supportsOpacity: false)
     }
 }

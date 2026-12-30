@@ -37,45 +37,64 @@ extension Color {
 }
 
 extension Font {
-    static func quicksand(_ size: CGFloat, bold: Bool = false) -> Font {
-        let name = bold ? "Quicksand-Bold" : "Quicksand-Medium"
-        if UIFont(name: name, size: size) != nil {
-            return .custom(name, size: size)
-        }
-        let altName = bold ? "Quicksand_Bold" : "Quicksand_Medium"
-        if UIFont(name: altName, size: size) != nil {
-            return .custom(altName, size: size)
-        }
-        return .system(size: size, weight: bold ? .bold : .medium, design: .rounded)
+    /// Hero rounded numeric font for the stopwatch display.
+    static func timerDisplay(_ size: CGFloat) -> Font {
+        .system(size: size, weight: .bold, design: .rounded).monospacedDigit()
     }
 }
 
 extension AppTheme {
-    var gradientStartColor: Color { Color(hex: gradientStart) }
-    var gradientEndColor: Color { Color(hex: gradientEnd) }
-    var actionBarColor: Color { Color(hex: actionBar) }
-    var tabBarColor: Color { Color(hex: tabBar) }
-    var accentColor: Color { Color(hex: accent) }
-    var baseTimerTextColor: Color { Color(hex: timerText) }
-    var chartAllTimesColor: Color { Color(hex: chartAllTimes) }
-    var chartBestTimesColor: Color { Color(hex: chartBestTimes) }
-    var chartExtra1Color: Color { Color(hex: chartExtra1) }
-    var chartExtra2Color: Color { Color(hex: chartExtra2) }
-    var chartGridColor: Color { Color(hex: chartGrid) }
-    var chartAxisColor: Color { Color(hex: chartAxis) }
-    var chartTextColor: Color { Color(hex: chartText) }
-    var cardBgColor: Color { Color(hex: cardBackground) }
-    var cardBgAltColor: Color { Color(hex: cardBackgroundAlt) }
-    var cardBgFadedColor: Color { Color(hex: cardBackgroundFaded) }
-    var cardDividerColor: Color { Color(hex: cardDivider) }
-    var cardTextColor: Color { Color(hex: cardText) }
-    var cardTextFadedColor: Color { Color(hex: cardTextFaded) }
-    var listBgColor: Color { Color(hex: listBackground) }
-    var itemListBgColor: Color { Color(hex: itemListBackground) }
-    var itemListSelectedBgColor: Color { Color(hex: itemListBackgroundSelected) }
-    var itemListTextColor: Color { Color(hex: itemListText) }
-    var itemListActionColor: Color { Color(hex: itemListTextAction) }
-    var tabIconFadedColor: Color { Color(hex: tabIconFaded) }
+    var gradientStartColor: Color {
+        isSystemAdaptive ? Color(.systemGroupedBackground) : Color(hex: gradientStart)
+    }
+    var gradientEndColor: Color {
+        isSystemAdaptive ? Color(.systemGroupedBackground) : Color(hex: gradientEnd)
+    }
+    var accentColor: Color {
+        isSystemAdaptive ? Color.accentColor : Color(hex: accent)
+    }
+    var baseTimerTextColor: Color {
+        isSystemAdaptive ? Color.primary : Color(hex: timerText)
+    }
+    var secondaryTimerTextColor: Color {
+        isSystemAdaptive ? Color.secondary : Color(hex: timerText).opacity(0.78)
+    }
+    var chartAllTimesColor: Color {
+        isSystemAdaptive ? Color.primary : Color(hex: chartAllTimes)
+    }
+    var chartBestTimesColor: Color {
+        isSystemAdaptive ? Color.orange : Color(hex: chartBestTimes)
+    }
+    var chartExtra1Color: Color {
+        isSystemAdaptive ? Color.red : Color(hex: chartExtra1)
+    }
+    var chartExtra2Color: Color {
+        isSystemAdaptive ? Color.green : Color(hex: chartExtra2)
+    }
+    var chartGridColor: Color {
+        isSystemAdaptive ? Color(.separator) : Color(hex: chartGrid).opacity(0.55)
+    }
+    var chartAxisColor: Color {
+        isSystemAdaptive ? Color.secondary : Color(hex: chartAxis)
+    }
+    var chartTextColor: Color {
+        isSystemAdaptive ? Color.primary : Color(hex: chartText)
+    }
+    var cardBgColor: Color {
+        isSystemAdaptive ? Color(.secondarySystemGroupedBackground) : Color(hex: cardBackground)
+    }
+    var cardBgAltColor: Color {
+        isSystemAdaptive ? Color(.tertiarySystemGroupedBackground) : Color(hex: cardBackgroundAlt)
+    }
+    var cardTextColor: Color {
+        isSystemAdaptive ? Color.primary : Color(hex: cardText)
+    }
+    var cardTextFadedColor: Color {
+        isSystemAdaptive ? Color.secondary : Color(hex: cardTextFaded)
+    }
+    var itemListActionColor: Color {
+        isSystemAdaptive ? Color.accentColor : Color(hex: itemListTextAction)
+    }
 
     func timerTextColor(style: TimerTextStyle) -> Color {
         if let hex = style.hexColor {
@@ -89,11 +108,17 @@ struct ThemeBackgroundView: View {
     let theme: AppTheme
 
     var body: some View {
-        LinearGradient(
-            colors: [theme.gradientStartColor, theme.gradientEndColor],
-            startPoint: .top,
-            endPoint: .bottom
-        )
+        Group {
+            if theme.isSystemAdaptive {
+                Color(.systemGroupedBackground)
+            } else {
+                LinearGradient(
+                    colors: [theme.gradientStartColor, theme.gradientEndColor],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
+        }
         .ignoresSafeArea()
     }
 }

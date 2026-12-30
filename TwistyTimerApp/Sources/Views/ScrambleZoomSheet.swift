@@ -1,0 +1,37 @@
+import SwiftUI
+import TwistyTimerCore
+
+struct ScrambleZoomSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Bindable var viewModel: AppViewModel
+    @Bindable var settings: AppSettings
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 24) {
+                Text(viewModel.currentScramble)
+                    .font(.quicksand(19, bold: true))
+                    .multilineTextAlignment(.center)
+                    .textSelection(.enabled)
+                    .padding(.horizontal)
+
+                if let visual = viewModel.scrambleVisualState {
+                    let p = viewModel.isTrainerMode ? PuzzleType.threeByThree : viewModel.currentPuzzle
+                    ScramblePreviewView(visualState: visual, colorScheme: settings.colorScheme)
+                        .aspectRatio(p.previewAspectRatio, contentMode: .fit)
+                        .padding(.horizontal, 16)
+                }
+
+                Spacer()
+            }
+            .padding(.top, 20)
+            .navigationTitle(viewModel.headerTitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+    }
+}

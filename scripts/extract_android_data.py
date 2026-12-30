@@ -115,9 +115,11 @@ def create_asset_catalog():
     icon_src = ANDROID_MAIN / "ic_launcher-playstore.png"
     icon_entry = {"idiom": "universal", "platform": "ios", "size": "1024x1024"}
     if icon_src.exists():
-        shutil.copy2(icon_src, icon_dir / "AppIcon.png")
+        dst_icon = icon_dir / "AppIcon.png"
+        shutil.copy2(icon_src, dst_icon)
+        os.system(f'sips -z 1024 1024 "{dst_icon}" >/dev/null 2>&1')
         icon_entry["filename"] = "AppIcon.png"
-        print("Copied AppIcon.png")
+        print("Copied and resized AppIcon.png to 1024x1024")
     with open(icon_dir / "Contents.json", "w", encoding="utf-8") as f:
         json.dump({
             "images": [icon_entry],

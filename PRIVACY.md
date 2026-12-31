@@ -34,9 +34,10 @@ penalties, and comments. When you use Apple's file picker, share sheet, or a
 third-party destination, the data is handled by the destination you choose and
 may be subject to its own privacy policy.
 
-The app includes a link to the original Twisty Timer GitHub repository. If you
-open that link, GitHub handles the resulting visit under its own privacy
-policy.
+The app includes links to the iOS port GitHub repository
+(`andrei-akopian/TwistyTimerIOSPort`) and the original Android Twisty Timer
+GitHub repository (`aricneto/TwistyTimer`). If you open those links, GitHub
+handles the resulting visit under its own privacy policy.
 
 ## Retention and deletion
 
@@ -59,5 +60,5 @@ secure.
 This policy may be updated when the app changes. The latest version should be
 published alongside the app.
 
-**Privacy contact:** Add a monitored maintainer email address or support URL
-before public distribution.
+**Privacy contact:** For privacy questions or requests, open an issue at
+[github.com/andrei-akopian/TwistyTimerIOSPort/issues](https://github.com/andrei-akopian/TwistyTimerIOSPort/issues).

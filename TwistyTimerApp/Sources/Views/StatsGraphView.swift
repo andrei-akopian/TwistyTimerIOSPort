@@ -201,6 +201,17 @@ struct StatsGraphView: View {
         .navigationTitle("Statistics")
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    viewModel.activeSheet = .puzzlePicker
+                } label: {
+                    let label = viewModel.isTrainerMode ? viewModel.currentTrainerSubset.rawValue : viewModel.currentPuzzle.informalName
+                    Text("\(label) · \(viewModel.currentCategory)")
+                        .font(.subheadline.weight(.medium))
+                        .lineLimit(1)
+                }
+            }
+
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     if let ao5 = s.formatAverageOfN(5, puzzleName: viewModel.headerTitle) {

@@ -13,6 +13,7 @@ struct TimerView: View {
     @State private var showCommentAlert: Bool = false
     @State private var commentText: String = ""
     @State private var showDeleteConfirm: Bool = false
+    @State private var availableWidth: CGFloat = 390
 
     private var timerDisplayColor: Color {
         switch viewModel.timerPhase {
@@ -158,43 +159,49 @@ struct TimerView: View {
                 Button {
                     viewModel.activeSheet = .puzzlePicker
                 } label: {
-                    HStack(spacing: 5) {
+                    HStack(spacing: 4) {
                         Text(viewModel.headerTitle)
-                            .font(.headline)
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
                         Text("· \(viewModel.currentCategory)")
                             .font(.subheadline)
-                            .opacity(0.75)
+                            .foregroundStyle(theme.isSystemAdaptive ? Color.secondary : theme.baseTimerTextColor.opacity(0.75))
+                            .lineLimit(1)
                         Image(systemName: "chevron.down")
-                            .font(.caption.weight(.bold))
+                            .font(.caption2.weight(.bold))
                     }
                     .foregroundStyle(theme.isSystemAdaptive ? Color.primary : theme.baseTimerTextColor)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
-                    .background(.ultraThinMaterial, in: Capsule())
+                    .background(
+                        Capsule(style: .continuous)
+                            .fill(theme.isSystemAdaptive ? Color(.secondarySystemGroupedBackground).opacity(0.9) : theme.cardBgColor.opacity(0.28))
+                    )
                 }
                 .buttonStyle(.plain)
             }
 
-            ToolbarItem(placement: .topBarTrailing) {
-                HStack(spacing: 4) {
-                    if viewModel.isTrainerMode {
-                        Button {
-                            viewModel.activeSheet = .trainerPicker(viewModel.currentTrainerSubset)
-                        } label: {
-                            Image(systemName: "checklist")
-                                .foregroundStyle(theme.isSystemAdaptive ? Color.accentColor : theme.baseTimerTextColor)
-                        }
-                        .accessibilityLabel("Select Trainer Cases")
+            if viewModel.isTrainerMode {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        viewModel.activeSheet = .trainerPicker(viewModel.currentTrainerSubset)
+                    } label: {
+                        Image(systemName: "checklist")
+                            .foregroundStyle(theme.isSystemAdaptive ? Color.accentColor : theme.baseTimerTextColor)
                     }
-                    if settings.manualEntryEnabled {
-                        Button {
-                            viewModel.activeSheet = .addTime
-                        } label: {
-                            Image(systemName: "plus")
-                                .foregroundStyle(theme.isSystemAdaptive ? Color.accentColor : theme.baseTimerTextColor)
-                        }
-                        .accessibilityLabel("Add Solve Time")
+                    .accessibilityLabel("Select Trainer Cases")
+                }
+            }
+
+            if settings.manualEntryEnabled {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        viewModel.activeSheet = .addTime
+                    } label: {
+                        Image(systemName: "plus")
+                            .foregroundStyle(theme.isSystemAdaptive ? Color.accentColor : theme.baseTimerTextColor)
                     }
+                    .accessibilityLabel("Add Solve Time")
                 }
             }
         }
@@ -251,24 +258,62 @@ struct TimerView: View {
         }
     }
 
+    private func adaptiveScrambleBaseFontSize() -> CGFloat {
+        if viewModel.isTrainerMode { return 16.0 }
+        switch viewModel.currentPuzzle {
+        case .sixBySix, .sevenBySeven, .megaminx:
+            return 12.5
+        case .fourByFour, .fiveByFive:
+            return 14.0
+        default:
+            return 16.0
+        }
+    }
+
     private func scrambleSection(theme: AppTheme) -> some View {
-        let fontSize = 16.0 * (CGFloat(settings.scrambleTextSizePercent) / 100.0)
+        let baseFont = adaptiveScrambleBaseFontSize()
+        let fontSize = baseFont * (CGFloat(settings.scrambleTextSizePercent) / 100.0)
         let hasCard = settings.showScrambleBackground || theme.isSystemAdaptive
         let fgColor = theme.isSystemAdaptive ? Color.primary : (settings.showScrambleBackground ? theme.cardTextColor : theme.baseTimerTextColor)
+        let isLongScramble = !viewModel.isTrainerMode && (viewModel.currentPuzzle == .megaminx || viewModel.currentPuzzle == .sixBySix || viewModel.currentPuzzle == .sevenBySeven || settings.scrambleTextSizePercent > 130)
 
         return VStack(spacing: 10) {
             if viewModel.isGeneratingScramble {
                 ProgressView()
                     .tint(fgColor)
                     .frame(maxWidth: .infinity, minHeight: 38)
+            } else if isLongScramble {
+                let scrambleText = Text(viewModel.currentScramble)
+                    .font(.system(size: fontSize, weight: .medium, design: .rounded))
+                    .foregroundStyle(fgColor)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        if viewModel.trainerNeedsSelection {
+                            viewModel.activeSheet = .trainerPicker(viewModel.currentTrainerSubset)
+                        } else if !viewModel.currentScramble.isEmpty {
+                            viewModel.activeSheet = .scrambleZoom
+                        }
+                    }
+
+                ViewThatFits(in: .vertical) {
+                    scrambleText
+                    ScrollView(.vertical, showsIndicators: false) {
+                        scrambleText
+                    }
+                    .frame(maxHeight: 168)
+                }
             } else {
                 Text(viewModel.currentScramble)
                     .font(.system(size: fontSize, weight: .medium, design: .rounded))
                     .foregroundStyle(fgColor)
                     .multilineTextAlignment(.center)
                     .lineSpacing(3)
-                    .lineLimit(5)
-                    .minimumScaleFactor(0.65)
+                    .lineLimit(nil)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity)
                     .contentShape(Rectangle())
                     .onTapGesture {
@@ -446,40 +491,44 @@ struct TimerView: View {
     }
 
     private func bottomInfoRow(theme: AppTheme) -> some View {
-        GeometryReader { proxy in
-            HStack(alignment: .bottom, spacing: 12) {
-                if settings.showSessionStats {
-                    VStack(alignment: .leading, spacing: 3) {
-                        if viewModel.showAverageRecordBadge {
-                            Text("NEW RECORD")
-                                .font(.caption2.weight(.bold))
-                                .foregroundStyle(theme.isSystemAdaptive ? Color.accentColor : theme.baseTimerTextColor)
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 2)
-                                .background(
-                                    Capsule()
-                                        .stroke(theme.isSystemAdaptive ? Color.accentColor : theme.baseTimerTextColor, lineWidth: 1)
-                                )
-                                .padding(.bottom, 2)
-                        }
-                        statLine(n: 5, theme: theme)
-                        statLine(n: 12, theme: theme)
-                        statLine(n: 50, theme: theme)
-                        statLine(n: 100, theme: theme)
+        let scale = settings.advancedTimerSettingsEnabled ? CGFloat(settings.scrambleImageSizePercent) / 100.0 : 1.0
+        let puzzle = viewModel.isTrainerMode ? PuzzleType.threeByThree : viewModel.currentPuzzle
+        let aspect = CGFloat(puzzle.previewAspectRatio)
+        let maxW = min(164 * scale, max(120, availableWidth * 0.48))
+        let maxH = min(116 * scale, 165)
+        let fittedW = min(maxW, maxH * aspect)
+        let fittedH = fittedW / aspect
+
+        return HStack(alignment: .bottom, spacing: 12) {
+            if settings.showSessionStats {
+                VStack(alignment: .leading, spacing: 4) {
+                    if viewModel.showAverageRecordBadge {
+                        Text("NEW RECORD")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(theme.isSystemAdaptive ? Color.accentColor : theme.baseTimerTextColor)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .background(
+                                Capsule()
+                                    .stroke(theme.isSystemAdaptive ? Color.accentColor : theme.baseTimerTextColor, lineWidth: 1)
+                            )
+                            .padding(.bottom, 2)
                     }
-                    .foregroundStyle(theme.secondaryTimerTextColor)
-                    .allowsHitTesting(false)
+                    statLine(n: 5, theme: theme)
+                    statLine(n: 12, theme: theme)
+                    statLine(n: 50, theme: theme)
+                    statLine(n: 100, theme: theme)
                 }
+                .foregroundStyle(theme.secondaryTimerTextColor)
+                .allowsHitTesting(false)
+            }
 
-                Spacer(minLength: 8)
+            Spacer(minLength: 8)
 
-                if settings.showScrambleImage, let visual = viewModel.scrambleVisualState {
-                    let scale = settings.advancedTimerSettingsEnabled ? CGFloat(settings.scrambleImageSizePercent) / 100.0 : 1.0
-                    let maxW = min(140 * scale, proxy.size.width * 0.45)
-                    let aspect = CGFloat((viewModel.isTrainerMode ? .threeByThree : viewModel.currentPuzzle).previewAspectRatio)
-                    let h = maxW / aspect
+            if settings.showScrambleImage && (settings.scrambleEnabled || viewModel.isTrainerMode) {
+                if let visual = viewModel.scrambleVisualState {
                     ScramblePreviewView(visualState: visual, colorScheme: settings.colorScheme)
-                        .frame(width: maxW, height: h)
+                        .frame(width: fittedW, height: fittedH)
                         .padding(8)
                         .background(
                             RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -489,14 +538,28 @@ struct TimerView: View {
                         .onTapGesture {
                             viewModel.activeSheet = .scrambleZoom
                         }
-                } else if settings.showSessionStats {
-                    otherSessionStats(theme: theme)
-                        .allowsHitTesting(false)
+                } else if viewModel.isGeneratingScramble {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(theme.isSystemAdaptive ? Color(.secondarySystemGroupedBackground).opacity(0.75) : Color.clear)
+                        .frame(width: fittedW + 16, height: fittedH + 16)
+                        .overlay {
+                            ProgressView()
+                                .tint(theme.isSystemAdaptive ? Color.secondary : theme.baseTimerTextColor)
+                        }
                 }
+            } else if settings.showSessionStats {
+                otherSessionStats(theme: theme)
+                    .allowsHitTesting(false)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         }
-        .frame(height: settings.showScrambleImage ? 128 : 88)
+        .frame(maxWidth: .infinity, alignment: .bottom)
+        .background(
+            GeometryReader { geo in
+                Color.clear
+                    .onAppear { availableWidth = geo.size.width }
+                    .onChange(of: geo.size.width) { _, w in availableWidth = w }
+            }
+        )
     }
 
     private func statLine(n: Int, theme: AppTheme) -> some View {
@@ -507,9 +570,10 @@ struct TimerView: View {
         let best = AverageCalculator.translate(bestRaw)
         let isRecord = settings.showAverageRecordEnabled && viewModel.hasStoppedTimerOnce && current > 0 && best > 0 && current <= best
         let value = TimeFormatter.convertTimeToString(current)
-        return HStack(spacing: 4) {
+        return HStack(spacing: 6) {
             Text("Ao\(n)")
                 .font(.caption.weight(.medium))
+                .frame(width: 44, alignment: .leading)
             Text(value)
                 .font(.caption.weight(isRecord ? .bold : .semibold).monospacedDigit())
                 .foregroundStyle(isRecord ? (theme.isSystemAdaptive ? Color.accentColor : theme.baseTimerTextColor) : theme.secondaryTimerTextColor)

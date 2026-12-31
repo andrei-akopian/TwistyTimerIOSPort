@@ -84,13 +84,86 @@ final class ScramblerAndSolverTests: XCTestCase {
 
     func testPuzzleScrambleGeneratorSupportsSeededBenchmarking() {
         let generator: any PuzzleScrambleGenerating = DefaultPuzzleScrambleGenerator()
-        var firstRNG = SeededTestRandomNumberGenerator(seed: 42)
-        var secondRNG = SeededTestRandomNumberGenerator(seed: 42)
+        for puzzle in PuzzleType.allCases {
+            var firstRNG = SeededTestRandomNumberGenerator(seed: 42)
+            var secondRNG = SeededTestRandomNumberGenerator(seed: 42)
+            let first = generator.generateScramble(for: puzzle, using: &firstRNG)
+            let second = generator.generateScramble(for: puzzle, using: &secondRNG)
+            XCTAssertEqual(first, second, "Seeded scramble not deterministic for \(puzzle)")
+        }
+    }
 
-        let first = generator.generateScramble(for: .fiveByFive, using: &firstRNG)
-        let second = generator.generateScramble(for: .fiveByFive, using: &secondRNG)
+    func testTNoodleMoveCountsAndFormats() {
+        var rng = SeededTestRandomNumberGenerator(seed: 123)
 
-        XCTAssertEqual(first, second)
+        // 2x2: exactly 11 moves in <U, R, F>
+        let s2 = ScrambleEngine.generateScramble(for: .twoByTwo, using: &rng)
+        let t2 = s2.split(separator: " ").map(String.init)
+        XCTAssertEqual(t2.count, 11, "2x2 scramble: \(s2)")
+        XCTAssertTrue(t2.allSatisfy { Set(["U","U2","U'","R","R2","R'","F","F2","F'"]).contains($0) })
+
+        // 3x3: <= 21 moves, solves back to identity
+        let s3 = ScrambleEngine.generateScramble(for: .threeByThree, using: &rng)
+        let t3 = s3.split(separator: " ").map(String.init)
+        XCTAssertTrue((2...21).contains(t3.count), "3x3 scramble length \(t3.count): \(s3)")
+        let st3 = RubiksCubeState.solved.applying(scramble: s3)
+        let sol3 = KociembaSolver.solve(st3)
+        XCTAssertEqual(RubiksCubeState.solved, st3.applying(sequence: sol3))
+
+        // 4x4: valid <U,D,L,R,F,B,Uw,Rw,Fw>
+        let s4 = ScrambleEngine.generateScramble(for: .fourByFour, using: &rng)
+        let t4 = s4.split(separator: " ").map(String.init)
+        let allowed4 = Set(["U","U2","U'","D","D2","D'","L","L2","L'","R","R2","R'","F","F2","F'","B","B2","B'","Uw","Uw2","Uw'","Rw","Rw2","Rw'","Fw","Fw2","Fw'"])
+        XCTAssertTrue(t4.count >= 30 && t4.allSatisfy { allowed4.contains($0) }, "4x4 scramble: \(s4)")
+
+        // 5x5 / 6x6 / 7x7 exact lengths
+        XCTAssertEqual(ScrambleEngine.generateScramble(for: .fiveByFive, using: &rng).split(separator: " ").count, 60)
+        XCTAssertEqual(ScrambleEngine.generateScramble(for: .sixBySix, using: &rng).split(separator: " ").count, 80)
+        XCTAssertEqual(ScrambleEngine.generateScramble(for: .sevenBySeven, using: &rng).split(separator: " ").count, 100)
+
+        // Skewb: exactly 11 moves in <U, L, R, B>
+        let sSkewb = ScrambleEngine.generateScramble(for: .skewb, using: &rng)
+        let tSkewb = sSkewb.split(separator: " ").map(String.init)
+        XCTAssertEqual(tSkewb.count, 11, "Skewb scramble: \(sSkewb)")
+        XCTAssertTrue(tSkewb.allSatisfy { Set(["U","U'","L","L'","R","R'","B","B'"]).contains($0) })
+
+        // Megaminx: 7 rows, 11 tokens each, D++ -> U and D-- -> U'
+        let sMega = ScrambleEngine.generateScramble(for: .megaminx, using: &rng)
+        let lines = sMega.split(separator: "\n").map(String.init)
+        XCTAssertEqual(lines.count, 7)
+        for line in lines {
+            let toks = line.split(separator: " ").map(String.init)
+            XCTAssertEqual(toks.count, 11)
+            XCTAssertEqual(toks[10], toks[9] == "D++" ? "U" : "U'")
+        }
+
+        // Pyraminx: 11 body moves + 0..4 tips
+        let sPyra = ScrambleEngine.generateScramble(for: .pyraminx, using: &rng)
+        let tPyra = sPyra.split(separator: " ").map(String.init)
+        let body = tPyra.filter { $0.first?.isUppercase == true }
+        let tips = tPyra.filter { $0.first?.isLowercase == true }
+        XCTAssertEqual(body.count, 11, "Pyra scramble: \(sPyra)")
+        XCTAssertTrue((0...4).contains(tips.count), "Pyra tips: \(sPyra)")
+
+        // Square-1: parses legally
+        let sSq1 = ScrambleEngine.generateScramble(for: .square1, using: &rng)
+        XCTAssertTrue(sSq1.contains("/") && sSq1.contains("("), "Sq1 scramble: \(sSq1)")
+
+        // Clock: contains y2 and 14 dial moves + 0..4 pins
+        let sClk = ScrambleEngine.generateScramble(for: .clock, using: &rng)
+        let tClk = sClk.split(separator: " ").map(String.init)
+        XCTAssertTrue(tClk.contains("y2"))
+        XCTAssertTrue((15...19).contains(tClk.count), "Clock scramble: \(sClk)")
+    }
+
+    func testMin2PhaseCubieCubeMappingMatchesAllBaseMoves() {
+        for (name, rcsMove) in RubiksCubeState.moves {
+            let cc = Min2PhaseSolver.toCubieCube(rcsMove)
+            XCTAssertEqual(cc.verify(), 0, "Invalid cubie cube for move \(name)")
+            let sol = Min2PhaseSolver.solve(state: rcsMove)
+            XCTAssertEqual(sol.count, 1, "Expected 1-move solution for \(name), got \(sol)")
+            XCTAssertEqual(RubiksCubeState.solved, rcsMove.applying(sequence: sol), "Solution \(sol) failed for \(name)")
+        }
     }
 
     func testSimulatorGroupIdentities() {

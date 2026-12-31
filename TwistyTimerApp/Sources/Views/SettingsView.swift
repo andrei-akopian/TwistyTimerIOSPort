@@ -12,8 +12,11 @@ struct SettingsView: View {
                     viewModel.activeSheet = .themePicker
                 } label: {
                     HStack {
-                        Label("App Theme", systemImage: "paintpalette")
-                            .foregroundStyle(.primary)
+                        Label {
+                            Text("App Theme").foregroundStyle(.primary)
+                        } icon: {
+                            Image(systemName: "paintpalette").foregroundStyle(Color.accentColor)
+                        }
                         Spacer()
                         Text(settings.activeTheme.name)
                             .foregroundStyle(.secondary)
@@ -22,32 +25,41 @@ struct SettingsView: View {
                             .foregroundStyle(.tertiary)
                     }
                 }
+                .buttonStyle(.plain)
 
                 Button {
                     viewModel.activeSheet = .colorScheme
                 } label: {
                     HStack {
-                        Label("Cube Color Scheme", systemImage: "swatchpalette")
-                            .foregroundStyle(.primary)
+                        Label {
+                            Text("Cube Color Scheme").foregroundStyle(.primary)
+                        } icon: {
+                            Image(systemName: "swatchpalette").foregroundStyle(Color.accentColor)
+                        }
                         Spacer()
                         Image(systemName: "chevron.right")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.tertiary)
                     }
                 }
+                .buttonStyle(.plain)
 
                 Button {
                     viewModel.activeSheet = .exportImport
                 } label: {
                     HStack {
-                        Label("Export / Import Solves", systemImage: "arrow.up.arrow.down.circle")
-                            .foregroundStyle(.primary)
+                        Label {
+                            Text("Export / Import Solves").foregroundStyle(.primary)
+                        } icon: {
+                            Image(systemName: "arrow.up.arrow.down.circle").foregroundStyle(Color.accentColor)
+                        }
                         Spacer()
                         Image(systemName: "chevron.right")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.tertiary)
                     }
                 }
+                .buttonStyle(.plain)
             }
 
             Section("Inspection") {

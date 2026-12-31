@@ -68,6 +68,9 @@ struct TimesListView: View {
         .onChange(of: viewModel.searchComment) { _, _ in
             viewModel.reloadSolves()
         }
+        .onChange(of: viewModel.sortKey) { _, _ in
+            viewModel.reloadSolves()
+        }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 if viewModel.isSelectionMode {
@@ -77,7 +80,7 @@ struct TimesListView: View {
                     }
                 } else {
                     Button {
-                        viewModel.activeSheet = .puzzlePicker
+                        viewModel.activeSheet = .categoryPicker
                     } label: {
                         Text(viewModel.currentCategory)
                             .font(.subheadline.weight(.medium))
@@ -85,7 +88,7 @@ struct TimesListView: View {
                 }
             }
 
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
                 if viewModel.isSelectionMode {
                     Button(role: .destructive) {
                         viewModel.deleteSelectedSolves()
@@ -94,85 +97,82 @@ struct TimesListView: View {
                     }
                     .disabled(viewModel.selectedSolveIDs.isEmpty)
                 } else {
-                    HStack(spacing: 12) {
-                        Button {
-                            viewModel.activeSheet = .addTime
-                        } label: {
-                            Image(systemName: "plus")
-                        }
-                        .accessibilityLabel("Add Solve")
-
-                        Menu {
-                            Button {
-                                viewModel.isSelectionMode = true
-                            } label: {
-                                Label("Select Solves", systemImage: "checkmark.circle")
-                            }
-
-                            if !viewModel.showHistory {
-                                Button {
-                                    showArchiveConfirm = true
-                                } label: {
-                                    Label("Archive Session", systemImage: "archivebox")
-                                }
-                            }
-
-                            Button {
-                                archivedCount = viewModel.countArchivedSolves()
-                                unarchiveCountText = min(5, max(1, archivedCount)).description
-                                showUnarchivePrompt = true
-                            } label: {
-                                Label("Restore from History", systemImage: "arrow.uturn.backward.circle")
-                            }
-
-                            if !viewModel.showHistory && settings.showClearButton {
-                                Button(role: .destructive) {
-                                    showClearConfirm = true
-                                } label: {
-                                    Label("Clear Session", systemImage: "trash")
-                                }
-                            }
-
-                            Divider()
-
-                            if let ao5 = viewModel.statistics.formatAverageOfN(5, puzzleName: viewModel.headerTitle) {
-                                ShareLink(item: ao5) {
-                                    Label("Share Ao5", systemImage: "square.and.arrow.up")
-                                }
-                            }
-                            if let ao12 = viewModel.statistics.formatAverageOfN(12, puzzleName: viewModel.headerTitle) {
-                                ShareLink(item: ao12) {
-                                    Label("Share Ao12", systemImage: "square.and.arrow.up")
-                                }
-                            }
-                            if viewModel.statistics.sessionNumSolves > 0 {
-                                ShareLink(item: viewModel.statistics.createHistogram(puzzleName: viewModel.headerTitle)) {
-                                    Label("Share Histogram", systemImage: "chart.bar.xaxis")
-                                }
-                            }
-
-                            Divider()
-
-                            Picker("Sort By", selection: $viewModel.sortKey) {
-                                Text("Date").tag(SolveSortKey.date)
-                                Text("Time").tag(SolveSortKey.time)
-                            }
-                            .onChange(of: viewModel.sortKey) { _, _ in viewModel.reloadSolves() }
-
-                            Button {
-                                viewModel.sortAscending.toggle()
-                                viewModel.reloadSolves()
-                            } label: {
-                                Label(
-                                    viewModel.sortAscending ? "Order: Ascending" : "Order: Descending",
-                                    systemImage: viewModel.sortAscending ? "arrow.up" : "arrow.down"
-                                )
-                            }
-                        } label: {
-                            Image(systemName: "ellipsis.circle")
-                        }
-                        .accessibilityLabel("More Options")
+                    Button {
+                        viewModel.activeSheet = .addTime
+                    } label: {
+                        Image(systemName: "plus")
                     }
+                    .accessibilityLabel("Add Solve")
+
+                    Menu {
+                        Button {
+                            viewModel.isSelectionMode = true
+                        } label: {
+                            Label("Select Solves", systemImage: "checkmark.circle")
+                        }
+
+                        if !viewModel.showHistory {
+                            Button {
+                                showArchiveConfirm = true
+                            } label: {
+                                Label("Archive Session", systemImage: "archivebox")
+                            }
+                        }
+
+                        Button {
+                            archivedCount = viewModel.countArchivedSolves()
+                            unarchiveCountText = min(5, max(1, archivedCount)).description
+                            showUnarchivePrompt = true
+                        } label: {
+                            Label("Restore from History", systemImage: "arrow.uturn.backward.circle")
+                        }
+
+                        if !viewModel.showHistory && settings.showClearButton {
+                            Button(role: .destructive) {
+                                showClearConfirm = true
+                            } label: {
+                                Label("Clear Session", systemImage: "trash")
+                            }
+                        }
+
+                        Divider()
+
+                        if let ao5 = viewModel.statistics.formatAverageOfN(5, puzzleName: viewModel.headerTitle) {
+                            ShareLink(item: ao5) {
+                                Label("Share Ao5", systemImage: "square.and.arrow.up")
+                            }
+                        }
+                        if let ao12 = viewModel.statistics.formatAverageOfN(12, puzzleName: viewModel.headerTitle) {
+                            ShareLink(item: ao12) {
+                                Label("Share Ao12", systemImage: "square.and.arrow.up")
+                            }
+                        }
+                        if viewModel.statistics.sessionNumSolves > 0 {
+                            ShareLink(item: viewModel.statistics.createHistogram(puzzleName: viewModel.headerTitle)) {
+                                Label("Share Histogram", systemImage: "chart.bar.xaxis")
+                            }
+                        }
+
+                        Divider()
+
+                        Picker("Sort By", selection: $viewModel.sortKey) {
+                            Text("Date").tag(SolveSortKey.date)
+                            Text("Time").tag(SolveSortKey.time)
+                        }
+
+                        Button {
+                            viewModel.sortAscending.toggle()
+                            viewModel.reloadSolves()
+                        } label: {
+                            Label(
+                                viewModel.sortAscending ? "Order: Ascending" : "Order: Descending",
+                                systemImage: viewModel.sortAscending ? "arrow.up" : "arrow.down"
+                            )
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
+                    .accessibilityLabel("More Options")
                 }
             }
         }

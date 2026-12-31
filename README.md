@@ -18,17 +18,29 @@ repository contains the unofficial iOS port and a reusable Swift core.
 
 ## Scramble status
 
-Scrambles are generated locally by replaceable Swift implementations. They are
-intended for practice and **are not a substitute for the current official WCA
-scramble program**. In particular, this app's 4×4 generator currently uses
-random turns, while TNoodle's 4×4 event generator uses a specialized
-random-state solver. Do not use this app to generate competition scrambles.
+Scrambles are generated locally by pure-Swift ports of the **WCA TNoodle
+v0.12.0** puzzle implementations used by the Android Twisty Timer reference:
+
+- **2×2×2** — random-state `<U, R, F>` solver (`TwoByTwoSolver`, 11 moves, min distance 4)
+- **3×3×3** — symmetry-reduced two-phase Kociemba solver (`Min2PhaseSolver`, ≤ 21 moves, min distance 2)
+- **4×4×4** — three-phase reduction + `Min2PhaseSolver` (`FourByFourSolver`, min distance 2)
+- **5×5×5 / 6×6×6 / 7×7×7** — random turns matching `CubePuzzle` (60 / 80 / 100 moves)
+- **Skewb** — random-state FCN `<U, L, R, B>` solver (`SkewbSolver`, 11 moves, min distance 7)
+- **Megaminx** — Pochmann 7×10 + coupled `U`/`U'` matching `MegaminxPuzzle`
+- **Pyraminx** — random-state `<U, L, R, B>` + tips solver (`PyraminxSolver`, 11 body moves + 0–4 tips, min distance 6)
+- **Square-1** — random-state two-phase unfiltered solver (`SquareOneSolver`, matching `SquareOneUnfilteredPuzzle`)
+- **Clock** — WCA dial and pin notation matching `ClockPuzzle`
+
+These are intended for practice and **are not a substitute for the current
+official WCA scramble program** (which uses a newer TNoodle version and
+official competition workflow). Do not use this app to generate competition
+scrambles.
 
 The generator interfaces in
 [`ScrambleGenerating.swift`](TwistyTimerCore/Sources/TwistyTimerCore/Scramblers/ScrambleGenerating.swift)
 separate puzzle and trainer generation from the app. They include seeded
-random-number-generator entry points to support repeatable tests and future
-implementation benchmarking or compatibility work.
+random-number-generator entry points to support repeatable tests and
+implementation benchmarking.
 
 - [WCA scrambling regulations](https://www.worldcubeassociation.org/regulations/full/#4b3)
 - [Official WCA scramble program](https://www.worldcubeassociation.org/regulations/scrambles/)

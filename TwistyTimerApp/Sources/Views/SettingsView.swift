@@ -123,7 +123,7 @@ struct SettingsView: View {
                 NavigationLink {
                     AboutView()
                 } label: {
-                    Label("About Twisty Timer", systemImage: "info.circle")
+                    Label("About (Unofficial Port)", systemImage: "info.circle")
                 }
             }
         }

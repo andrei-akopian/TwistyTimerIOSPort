@@ -80,23 +80,30 @@ public enum TimeFormatter {
         let timeStr = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !timeStr.isEmpty else { return 0 }
 
-        var parsedTime = 0
+        let milliseconds: Double
         if let colonIndex = timeStr.firstIndex(of: ":") {
             let minPart = timeStr[..<colonIndex]
             let secPart = timeStr[timeStr.index(after: colonIndex)...]
-            if !minPart.isEmpty, !secPart.isEmpty,
-               let minutes = Int(minPart),
-               let seconds = Float(secPart),
-               seconds < 60.0 {
-                parsedTime = 60_000 * minutes + Int((seconds * 1000.0).rounded())
+            guard !minPart.isEmpty, !secPart.isEmpty,
+                  let minutes = Int(minPart), minutes >= 0,
+                  let seconds = Double(secPart), seconds.isFinite, seconds >= 0, seconds < 60 else {
+                return 0
             }
-        } else if let seconds = Float(timeStr) {
-            parsedTime = Int((seconds * 1000.0).rounded())
+            milliseconds = Double(minutes) * 60_000 + (seconds * 1000.0).rounded()
+        } else {
+            guard let seconds = Double(timeStr), seconds.isFinite, seconds > 0 else {
+                return 0
+            }
+            milliseconds = (seconds * 1000.0).rounded()
         }
 
-        if parsedTime <= 0 {
+        // Keep conversion and the final +5 rounding step inside Int's representable range.
+        guard milliseconds.isFinite,
+              milliseconds > 0,
+              milliseconds < Double(Int.max - 10) else {
             return 0
         }
+        let parsedTime = Int(milliseconds)
         return 10 * ((parsedTime + 5) / 10)
     }
 

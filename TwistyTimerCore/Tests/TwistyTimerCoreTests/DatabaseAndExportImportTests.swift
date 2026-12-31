@@ -81,7 +81,12 @@ final class DatabaseAndExportImportTests: XCTestCase {
     }
 
     func testRealSampleExternalImport() throws {
-        let sampleURL = URL(fileURLWithPath: "/Users/andrei/Documents/Coding/Projects/TwistyTimerIOSPort/android_reference/Solves_333_Sample.txt")
+        let repositoryRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let sampleURL = repositoryRoot.appendingPathComponent("android_reference/Solves_333_Sample.txt")
         guard FileManager.default.fileExists(atPath: sampleURL.path) else {
             throw XCTSkip("Sample file not found")
         }
@@ -101,5 +106,23 @@ final class DatabaseAndExportImportTests: XCTestCase {
         XCTAssertGreaterThan(chart.allTimes.count, 1000)
         XCTAssertEqual(2, chart.averages.count) // Ao50, Ao100
         XCTAssertFalse(chart.bestTimes.isEmpty)
+    }
+
+    func testExternalImportCountsInvalidTimesAsParseErrors() {
+        let parsed = ExportImportService.parseExternal(
+            text: """
+            "not a time";"R U";"2025-01-01T00:00:00Z"
+            "DNF";"F R";"2025-01-02T00:00:00Z";"DNF"
+            "12.34";"U R";"2025-01-03T00:00:00Z"
+            """,
+            puzzle: "333",
+            category: "Import"
+        )
+
+        XCTAssertEqual(1, parsed.parseErrors)
+        XCTAssertEqual(2, parsed.solves.count)
+        XCTAssertEqual(.dnf, parsed.solves[0].penalty)
+        XCTAssertEqual(0, parsed.solves[0].time)
+        XCTAssertEqual(12_340, parsed.solves[1].time)
     }
 }

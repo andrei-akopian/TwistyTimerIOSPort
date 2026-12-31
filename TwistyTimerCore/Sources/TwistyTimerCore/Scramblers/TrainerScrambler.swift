@@ -39,16 +39,25 @@ public enum TrainerScrambler {
         subset: TrainerSubset,
         selectedCases: Set<String>
     ) -> String? {
+        var rng = SystemRandomNumberGenerator()
+        return generateScramble(subset: subset, selectedCases: selectedCases, using: &rng)
+    }
+
+    public static func generateScramble<G: RandomNumberGenerator>(
+        subset: TrainerSubset,
+        selectedCases: Set<String>,
+        using rng: inout G
+    ) -> String? {
         guard !selectedCases.isEmpty else { return nil }
         let choices = Array(selectedCases).sorted()
-        guard let picked = choices.randomElement() else { return nil }
+        guard let picked = choices.randomElement(using: &rng) else { return nil }
         let algs = setupAlgorithms(subset: subset, caseName: picked)
-        guard let setupAlg = algs.randomElement() else { return nil }
+        guard let setupAlg = algs.randomElement(using: &rng) else { return nil }
 
         let state = RubiksCubeState.solved.applying(scramble: setupAlg)
         let solvedMoves = KociembaSolver.solve(state)
         let scramble = solvedMoves.joined(separator: " ")
-        let rotation = yRotations.randomElement() ?? ""
+        let rotation = yRotations.randomElement(using: &rng) ?? ""
         return TimeFormatter.applyRotationForAlgorithm(scramble, rotation: rotation)
     }
 }

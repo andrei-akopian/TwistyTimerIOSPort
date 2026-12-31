@@ -138,7 +138,14 @@ public enum ExportImportService {
                 errors += 1
                 continue
             }
+
+            let isDNF = line.count >= 4 && line[3].trimmingCharacters(in: .whitespaces) == "DNF"
             let time = TimeFormatter.parseTime(line[0])
+            guard time > 0 || isDNF else {
+                errors += 1
+                continue
+            }
+
             let scramble = line.count >= 2 ? line[1] : ""
             var date = defaultDateMillis
             if line.count >= 3 {
@@ -147,17 +154,13 @@ public enum ExportImportService {
                     date = Int64(parsed.timeIntervalSince1970 * 1000.0)
                 }
             }
-            var penalty: Penalty = .none
-            if line.count >= 4 && line[3].trimmingCharacters(in: .whitespaces) == "DNF" {
-                penalty = .dnf
-            }
             solves.append(Solve(
                 time: time,
                 puzzle: puzzle,
                 subtype: category,
                 date: date,
                 scramble: scramble,
-                penalty: penalty,
+                penalty: isDNF ? .dnf : .none,
                 comment: "",
                 isHistory: true
             ))

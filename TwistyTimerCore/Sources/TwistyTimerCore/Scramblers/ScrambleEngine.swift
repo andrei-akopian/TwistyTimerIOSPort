@@ -1,6 +1,10 @@
 import Foundation
 
-/// Pure-Swift scramble engine supporting all 11 official WCA puzzles from Twisty Timer.
+/// Practice scramble engine for Twisty Timer's WCA puzzle events.
+///
+/// This is not a replacement for the official TNoodle competition scramble program.
+/// In particular, the 4x4 path below uses random turns, whereas TNoodle uses a
+/// random-state solver for 4x4.
 public enum ScrambleEngine {
     public static func generateScramble(for puzzle: PuzzleType) -> String {
         var rng = SystemRandomNumberGenerator()
@@ -19,6 +23,8 @@ public enum ScrambleEngine {
             }
             return randomMoveScramble(faces: ["U", "D", "L", "R", "F", "B"], axes: [0, 0, 1, 1, 2, 2], length: 20, using: &rng)
         case .fourByFour:
+            // TNoodle's official 4x4 path uses its specialized random-state solver.
+            // Keep this lightweight practice generator explicit rather than implying parity.
             return generateBigCube(size: 4, length: 44, using: &rng)
         case .fiveByFive:
             return generateBigCube(size: 5, length: 60, using: &rng)

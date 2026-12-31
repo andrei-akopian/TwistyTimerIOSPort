@@ -107,6 +107,33 @@ final class TimerStateMachineTests: XCTestCase {
         machine.touchUp(at: 80.0, config: config, currentScramble: "D")
         XCTAssertEqual(.inspectionAutoDNF(scramble: "D"), machine.tickInspection(at: 97.1, config: config))
         XCTAssertEqual(.idle, machine.phase)
+
+        // Auto-DNF happened while no finger was down, so the next press starts inspection.
+        XCTAssertEqual(.none, machine.touchDown(at: 98.0, config: config, currentScramble: "F"))
+        XCTAssertEqual(.startInspection(totalSeconds: 15), machine.touchUp(at: 98.0, config: config, currentScramble: "F"))
+    }
+
+    func testAutoDNFSwallowsReleaseOnlyWhenFingerWasAlreadyDown() {
+        var machine = TimerStateMachine()
+        let config = TimerConfig(
+            inspectionEnabled: true,
+            inspectionTime: 15,
+            holdToStartEnabled: true
+        )
+
+        machine.touchDown(at: 0.0, config: config, currentScramble: "R")
+        XCTAssertEqual(.startInspection(totalSeconds: 15), machine.touchUp(at: 0.0, config: config, currentScramble: "R"))
+
+        XCTAssertEqual(.startHoldTimer, machine.touchDown(at: 16.5, config: config, currentScramble: "R"))
+        XCTAssertTrue(machine.holdThresholdReached())
+        XCTAssertEqual(.inspectionAutoDNF(scramble: "R"), machine.tickInspection(at: 17.1, config: config))
+
+        // This release belongs to the touch that was held through the DNF.
+        XCTAssertEqual(.none, machine.touchUp(at: 17.2, config: config, currentScramble: "F"))
+
+        // The following, separate press is not consumed.
+        XCTAssertEqual(.none, machine.touchDown(at: 18.0, config: config, currentScramble: "F"))
+        XCTAssertEqual(.startInspection(totalSeconds: 15), machine.touchUp(at: 18.0, config: config, currentScramble: "F"))
     }
 
     func testCancelResetsCleanly() {

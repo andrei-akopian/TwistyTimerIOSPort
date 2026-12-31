@@ -84,6 +84,7 @@ public struct TimerStateMachine: Sendable {
     private var didFireFirstWarning: Bool = false
     private var didFireSecondWarning: Bool = false
     private var holdingDNF: Bool = false
+    private var isTouchDown: Bool = false
     private var justStoppedSolve: Bool = false
     private var holdCancelled: Bool = false
 
@@ -105,6 +106,7 @@ public struct TimerStateMachine: Sendable {
         if holdingDNF {
             return .none
         }
+        isTouchDown = true
 
         switch phase {
         case .running:
@@ -179,6 +181,8 @@ public struct TimerStateMachine: Sendable {
         config: TimerConfig,
         currentScramble: String
     ) -> TimerAction {
+        defer { isTouchDown = false }
+
         if justStoppedSolve {
             justStoppedSolve = false
             return .none
@@ -230,6 +234,8 @@ public struct TimerStateMachine: Sendable {
 
     @discardableResult
     public mutating func touchCancelled() -> TimerAction {
+        isTouchDown = false
+        holdingDNF = false
         holdCancelled = true
         isHighlighted = false
         justStoppedSolve = false
@@ -266,7 +272,9 @@ public struct TimerStateMachine: Sendable {
 
         if elapsed >= Double(total + 2) {
             let scr = solveScramble
-            holdingDNF = true
+            // Only swallow a release if the finger was already down when inspection expired.
+            // Otherwise the next press must be allowed to start the next solve.
+            holdingDNF = isTouchDown
             phase = .idle
             inspectionStartTime = nil
             runStartTime = nil
@@ -289,6 +297,7 @@ public struct TimerStateMachine: Sendable {
     public mutating func cancel() -> TimerAction {
         holdCancelled = true
         holdingDNF = false
+        isTouchDown = false
         justStoppedSolve = false
         isHighlighted = false
         didFireFirstWarning = false

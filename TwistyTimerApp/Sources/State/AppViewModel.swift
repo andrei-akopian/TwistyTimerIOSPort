@@ -46,6 +46,8 @@ enum ActiveSheet: Identifiable {
 final class AppViewModel {
     let database: DatabaseManager
     let settings: AppSettings
+    private let puzzleScrambleGenerator: any PuzzleScrambleGenerating
+    private let trainerScrambleGenerator: any TrainerScrambleGenerating
 
     // Navigation
     var selectedMainTab: MainTab = .timer
@@ -147,9 +149,16 @@ final class AppViewModel {
         )
     }
 
-    init(database: DatabaseManager, settings: AppSettings) {
+    init(
+        database: DatabaseManager,
+        settings: AppSettings,
+        puzzleScrambleGenerator: any PuzzleScrambleGenerating = DefaultPuzzleScrambleGenerator(),
+        trainerScrambleGenerator: any TrainerScrambleGenerating = DefaultTrainerScrambleGenerator()
+    ) {
         self.database = database
         self.settings = settings
+        self.puzzleScrambleGenerator = puzzleScrambleGenerator
+        self.trainerScrambleGenerator = trainerScrambleGenerator
         let initialPuzzle = PuzzleType(rawValue: settings.lastUsedPuzzle) ?? .threeByThree
         self.currentPuzzle = initialPuzzle
         self.currentCategory = Self.resolveCategory(database: database, settings: settings, puzzleKey: initialPuzzle.rawValue)
@@ -422,9 +431,10 @@ final class AppViewModel {
             }
             trainerNeedsSelection = false
             isGeneratingScramble = true
+            let generator = trainerScrambleGenerator
             scrambleTask = Task { @MainActor [weak self] in
                 let result = await Task.detached(priority: .userInitiated) { () -> (String, PuzzleVisualState) in
-                    let scr = TrainerScrambler.generateScramble(subset: subset, selectedCases: selected) ?? ""
+                    let scr = generator.generateScramble(subset: subset, selectedCases: selected) ?? ""
                     let visual = PuzzleVisualState.simulate(puzzle: .threeByThree, scramble: scr)
                     return (scr, visual)
                 }.value
@@ -447,10 +457,11 @@ final class AppViewModel {
         let puzzle = currentPuzzle
         let showHints = settings.showScrambleHints && puzzle == .threeByThree
         isGeneratingScramble = true
+        let generator = puzzleScrambleGenerator
 
         scrambleTask = Task { @MainActor [weak self] in
             let result = await Task.detached(priority: .userInitiated) { () -> (String, PuzzleVisualState) in
-                let scr = ScrambleEngine.generateScramble(for: puzzle)
+                let scr = generator.generateScramble(for: puzzle)
                 let visual = PuzzleVisualState.simulate(puzzle: puzzle, scramble: scr)
                 return (scr, visual)
             }.value

@@ -82,6 +82,17 @@ final class ScramblerAndSolverTests: XCTestCase {
         XCTAssertFalse(pllScr!.isEmpty)
     }
 
+    func testPuzzleScrambleGeneratorSupportsSeededBenchmarking() {
+        let generator: any PuzzleScrambleGenerating = DefaultPuzzleScrambleGenerator()
+        var firstRNG = SeededTestRandomNumberGenerator(seed: 42)
+        var secondRNG = SeededTestRandomNumberGenerator(seed: 42)
+
+        let first = generator.generateScramble(for: .fiveByFive, using: &firstRNG)
+        let second = generator.generateScramble(for: .fiveByFive, using: &secondRNG)
+
+        XCTAssertEqual(first, second)
+    }
+
     func testSimulatorGroupIdentities() {
         // 3x3: R^4 == identity, R R' == identity
         var cube = CubeNetState(size: 3)
@@ -133,5 +144,18 @@ final class ScramblerAndSolverTests: XCTestCase {
         clk.apply(scramble: "ALL12+")
         XCTAssertEqual(solvedClk.front, clk.front)
         XCTAssertEqual(solvedClk.back, clk.back)
+    }
+}
+
+private struct SeededTestRandomNumberGenerator: RandomNumberGenerator {
+    private var state: UInt64
+
+    init(seed: UInt64) {
+        self.state = seed
+    }
+
+    mutating func next() -> UInt64 {
+        state = state &* 6_364_136_223_846_793_005 &+ 1
+        return state
     }
 }

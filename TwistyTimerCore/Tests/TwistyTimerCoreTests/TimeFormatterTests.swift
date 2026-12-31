@@ -24,6 +24,8 @@ final class TimeFormatterTests: XCTestCase {
         XCTAssertEqual(62420, TimeFormatter.parseTime(" 1:02.42 "))
         XCTAssertEqual(0, TimeFormatter.parseTime("1:65.00"))
         XCTAssertEqual(0, TimeFormatter.parseTime("invalid"))
+        XCTAssertEqual(0, TimeFormatter.parseTime("NaN"))
+        XCTAssertEqual(0, TimeFormatter.parseTime("1e100"))
     }
 
     func testParseAddedTime() {

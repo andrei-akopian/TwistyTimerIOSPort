@@ -63,8 +63,8 @@ struct CategoryPickerSheet: View {
                         settings.renameTrainerCategory(subset: viewModel.currentTrainerSubset, from: oldName, to: trimmed)
                     }
                     renameTarget = nil
-                    refreshCategories()
                     viewModel.selectCategory(trimmed)
+                    refreshCategories()
                 }
                 Button("Cancel", role: .cancel) { renameTarget = nil }
             }
@@ -76,9 +76,11 @@ struct CategoryPickerSheet: View {
                     guard let target = deleteTarget else { return }
                     viewModel.database.deleteSubtype(puzzle: viewModel.activePuzzleKey, subtype: target)
                     deleteTarget = nil
-                    refreshCategories()
+                    categories = viewModel.database.getAllSubtypes(for: viewModel.activePuzzleKey)
                     let fallback = categories.first ?? "Normal"
                     viewModel.selectCategory(fallback)
+                    viewModel.database.ensureSubtypeExists(puzzle: viewModel.activePuzzleKey, subtype: fallback)
+                    refreshCategories()
                 }
                 Button("Cancel", role: .cancel) { deleteTarget = nil }
             } message: {

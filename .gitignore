@@ -6,3 +6,6 @@ xcuserdata/
 *.xcscmblueprint
 *.moved-aside
 *.xcuserdata
+
+# reference app for android
+android_reference

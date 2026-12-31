@@ -9,9 +9,9 @@ struct AboutView: View {
                         .font(.system(size: 40))
                         .foregroundStyle(Color.accentColor)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Twisty Timer")
+                        Text("Twisty Timer (Unofficial Port)")
                             .font(.title2.weight(.bold))
-                        Text("Version 4.7.0 (iOS SwiftUI Port)")
+                        Text("Version 4.7.0 — Unofficial iOS SwiftUI Port")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
@@ -20,7 +20,7 @@ struct AboutView: View {
             }
 
             Section("Credits") {
-                Text("Original Android app created by Ariovaldo Neto (Twisty Timer, GNU GPL v3).")
+                Text("This is an unofficial, independent iOS port of the Android app Twisty Timer (originally created by Ariovaldo Neto under GNU GPL v3). It is not affiliated with, maintained by, or endorsed by the original author.")
                     .font(.subheadline)
                 Text("Inspired by Prisma Puzzle Timer, TNoodle, and PlusTimer. 3×3 cross/X-cross and Kociemba two-phase solver ported cleanly to pure Swift.")
                     .font(.subheadline)
@@ -30,7 +30,13 @@ struct AboutView: View {
             Section("Links") {
                 if let url = URL(string: "https://github.com/aricneto/TwistyTimer") {
                     Link(destination: url) {
-                        Label("Original Source Code (GitHub)", systemImage: "link")
+                        Label("Original Android Source (GitHub)", systemImage: "link")
+                            .font(.body.weight(.medium))
+                    }
+                }
+                if let url = URL(string: "https://github.com/andrei-akopian/TwistyTimerIOSPort") {
+                    Link(destination: url) {
+                        Label("iOS Port Source Code (GitHub)", systemImage: "link")
                             .font(.body.weight(.medium))
                     }
                 }

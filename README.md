@@ -1,8 +1,10 @@
 # Twisty Timer for iOS
 
-Twisty Timer for iOS is a SwiftUI speedcubing timer based on the Android app
-[Twisty Timer](https://github.com/aricneto/TwistyTimer), by Ariovaldo Neto. This
-repository contains an iOS port and a reusable Swift core.
+Twisty Timer for iOS is an **unofficial**, independent SwiftUI speedcubing timer
+port based on the Android app
+[Twisty Timer](https://github.com/aricneto/TwistyTimer), by Ariovaldo Neto. It is
+not affiliated with, maintained by, or endorsed by the original author. This
+repository contains the unofficial iOS port and a reusable Swift core.
 
 ## Features
 

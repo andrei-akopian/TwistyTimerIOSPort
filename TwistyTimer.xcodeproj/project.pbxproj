@@ -3,74 +3,76 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 60;
+	objectVersion = 56;
 	objects = {
 
 /* Begin PBXBuildFile section */
 		12FBC4EDB752E93E549F3974 /* TwistyTimerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3141F802543B66183F08253 /* TwistyTimerApp.swift */; };
-		1860FC4E3321415CF7A8D462 /* ScrambleHintsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29FB0723516F0C09901AEE88 /* ScrambleHintsSheet.swift */; };
-		3E138A555B1802EA8EADE4C3 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A24489C4993A36997F86B63 /* SettingsView.swift */; };
-		462E1A72D0A8CAD4BA221779 /* ColorSchemeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 091A30817BA0B2785A9CB6C7 /* ColorSchemeSheet.swift */; };
-		4B01F50E9CD223B72FBDA429 /* ScramblePreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7102B3DD1FE9823E1B312C0B /* ScramblePreviewView.swift */; };
-		6A58BF518FA0B29930E14EB5 /* TrainerPickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B49E68D50317859290E4705C /* TrainerPickerSheet.swift */; };
-		77A17E458BE1C338E1A54A86 /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 346B2366F7AB3B4C99B15D4D /* AboutView.swift */; };
-		7958E1960E5399F9AC9438C1 /* TwistyTimerCore in Frameworks */ = {isa = PBXBuildFile; productRef = 484B79E3E4B49B2B1AD7688F /* TwistyTimerCore */; };
-		81008F00D0B413EAEF652F31 /* PuzzlePickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD6AFD8583D24CFC2FFD8A7E /* PuzzlePickerSheet.swift */; };
-		829ABD542C64FB8628EFEB6B /* ThemeHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8970C8EE7E31675A0A22F978 /* ThemeHelpers.swift */; };
-		841448059E95CFD0EB8C4FFE /* ThemePickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB99BE667D301A174F9BC2EE /* ThemePickerSheet.swift */; };
-		856E443D6BDFA8369BB6C835 /* CategoryPickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A910170F0481C7A8F3A5D9 /* CategoryPickerSheet.swift */; };
-		8ABF8F9D0BEF962AB05EABC9 /* RootContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F25A2B330C1632A7EE382549 /* RootContainerView.swift */; };
-		9333F614CFAAC41B3E34266C /* ExportImportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8635355CCE0C03F78E949C8D /* ExportImportSheet.swift */; };
-		ABBB151369D40F2C540C1C10 /* TopLayerCubeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66FAFEA414213D5B4EBE71FF /* TopLayerCubeView.swift */; };
-		ACAF9E6C8C67DD019057ECB8 /* AlgListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 118347D6BF2F0E77C50FC574 /* AlgListView.swift */; };
-		ADF6F666D6F38179B2B8FC90 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F216AF22FEF65AED39B6418A /* AppSettings.swift */; };
-		B7B57E05A42A4788428C95CB /* TimerTouchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68BE251A5BE000D59A379339 /* TimerTouchView.swift */; };
-		C1766F4A27B9A0FC1252FE10 /* StatsGraphView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 739569B4B3FB26112FB1A79B /* StatsGraphView.swift */; };
-		C721D2A247FC09EC2ABA86CB /* AddTimeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD9C8015B65E53135235CF82 /* AddTimeSheet.swift */; };
-		C8DA290A9EF4497729766FB2 /* AppViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9CCA3EEAEA37737850BEF3C /* AppViewModel.swift */; };
 		CCCE5271DD330C6F75FE6898 /* InspectionFeedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0355BEE80B8E73A1AF20A146 /* InspectionFeedback.swift */; };
-		CDF59A3E45085E88B46C7C19 /* SolveDetailSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 234526CA447D5F35445E8063 /* SolveDetailSheet.swift */; };
+		4B01F50E9CD223B72FBDA429 /* ScramblePreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7102B3DD1FE9823E1B312C0B /* ScramblePreviewView.swift */; };
+		829ABD542C64FB8628EFEB6B /* ThemeHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8970C8EE7E31675A0A22F978 /* ThemeHelpers.swift */; };
+		B7B57E05A42A4788428C95CB /* TimerTouchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68BE251A5BE000D59A379339 /* TimerTouchView.swift */; };
+		ABBB151369D40F2C540C1C10 /* TopLayerCubeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66FAFEA414213D5B4EBE71FF /* TopLayerCubeView.swift */; };
+		ADF6F666D6F38179B2B8FC90 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F216AF22FEF65AED39B6418A /* AppSettings.swift */; };
+		C8DA290A9EF4497729766FB2 /* AppViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9CCA3EEAEA37737850BEF3C /* AppViewModel.swift */; };
+		77A17E458BE1C338E1A54A86 /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 346B2366F7AB3B4C99B15D4D /* AboutView.swift */; };
+		C721D2A247FC09EC2ABA86CB /* AddTimeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD9C8015B65E53135235CF82 /* AddTimeSheet.swift */; };
 		D59BBFB76648B397532EF70E /* AlgDetailSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 141374B051BDF8FAAE83E0B3 /* AlgDetailSheet.swift */; };
+		ACAF9E6C8C67DD019057ECB8 /* AlgListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 118347D6BF2F0E77C50FC574 /* AlgListView.swift */; };
+		856E443D6BDFA8369BB6C835 /* CategoryPickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A910170F0481C7A8F3A5D9 /* CategoryPickerSheet.swift */; };
+		462E1A72D0A8CAD4BA221779 /* ColorSchemeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 091A30817BA0B2785A9CB6C7 /* ColorSchemeSheet.swift */; };
+		9333F614CFAAC41B3E34266C /* ExportImportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8635355CCE0C03F78E949C8D /* ExportImportSheet.swift */; };
+		81008F00D0B413EAEF652F31 /* PuzzlePickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD6AFD8583D24CFC2FFD8A7E /* PuzzlePickerSheet.swift */; };
+		8ABF8F9D0BEF962AB05EABC9 /* RootContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F25A2B330C1632A7EE382549 /* RootContainerView.swift */; };
+		1860FC4E3321415CF7A8D462 /* ScrambleHintsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29FB0723516F0C09901AEE88 /* ScrambleHintsSheet.swift */; };
 		D796B1231F9CF6183D9FF324 /* ScrambleZoomSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 452CBED4CF12A390AD47ABD1 /* ScrambleZoomSheet.swift */; };
+		3E138A555B1802EA8EADE4C3 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A24489C4993A36997F86B63 /* SettingsView.swift */; };
+		CDF59A3E45085E88B46C7C19 /* SolveDetailSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 234526CA447D5F35445E8063 /* SolveDetailSheet.swift */; };
+		C1766F4A27B9A0FC1252FE10 /* StatsGraphView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 739569B4B3FB26112FB1A79B /* StatsGraphView.swift */; };
+		841448059E95CFD0EB8C4FFE /* ThemePickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB99BE667D301A174F9BC2EE /* ThemePickerSheet.swift */; };
 		DB1B011953F6B59567AB4156 /* TimerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B3026B6B04545B60A451AC7 /* TimerView.swift */; };
 		E035E2AE56CFA582999A8010 /* TimesListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E17CA2F8EB2D9142B6793D29 /* TimesListView.swift */; };
-		E27BBE5A6CF62821ED795209 /* Quicksand_Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 377CB764A6D82528B3C9A2D4 /* Quicksand_Bold.ttf */; };
-		E9887006B8C473F6E3D4E7E9 /* Quicksand_Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 17F9ED33170BA681526E4457 /* Quicksand_Medium.ttf */; };
+		6A58BF518FA0B29930E14EB5 /* TrainerPickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B49E68D50317859290E4705C /* TrainerPickerSheet.swift */; };
 		EFCAEC5485A85D213467E48C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B19DC1D09445F20629D3D816 /* Assets.xcassets */; };
+		24BF0EA6F8647620700CD2B6 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 704626656BCCEA0FE8A57E27 /* PrivacyInfo.xcprivacy */; };
+		E9887006B8C473F6E3D4E7E9 /* Quicksand_Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 17F9ED33170BA681526E4457 /* Quicksand_Medium.ttf */; };
+		E27BBE5A6CF62821ED795209 /* Quicksand_Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 377CB764A6D82528B3C9A2D4 /* Quicksand_Bold.ttf */; };
+		7958E1960E5399F9AC9438C1 /* TwistyTimerCore in Frameworks */ = {isa = PBXBuildFile; productRef = 484B79E3E4B49B2B1AD7688F /* TwistyTimerCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		0355BEE80B8E73A1AF20A146 /* InspectionFeedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = InspectionFeedback.swift; path = TwistyTimerApp/Sources/Components/InspectionFeedback.swift; sourceTree = SOURCE_ROOT; };
-		091A30817BA0B2785A9CB6C7 /* ColorSchemeSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ColorSchemeSheet.swift; path = TwistyTimerApp/Sources/Views/ColorSchemeSheet.swift; sourceTree = SOURCE_ROOT; };
-		118347D6BF2F0E77C50FC574 /* AlgListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AlgListView.swift; path = TwistyTimerApp/Sources/Views/AlgListView.swift; sourceTree = SOURCE_ROOT; };
-		141374B051BDF8FAAE83E0B3 /* AlgDetailSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AlgDetailSheet.swift; path = TwistyTimerApp/Sources/Views/AlgDetailSheet.swift; sourceTree = SOURCE_ROOT; };
-		17F9ED33170BA681526E4457 /* Quicksand_Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Quicksand_Medium.ttf; sourceTree = "<group>"; };
-		234526CA447D5F35445E8063 /* SolveDetailSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SolveDetailSheet.swift; path = TwistyTimerApp/Sources/Views/SolveDetailSheet.swift; sourceTree = SOURCE_ROOT; };
-		29FB0723516F0C09901AEE88 /* ScrambleHintsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScrambleHintsSheet.swift; path = TwistyTimerApp/Sources/Views/ScrambleHintsSheet.swift; sourceTree = SOURCE_ROOT; };
-		346B2366F7AB3B4C99B15D4D /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AboutView.swift; path = TwistyTimerApp/Sources/Views/AboutView.swift; sourceTree = SOURCE_ROOT; };
-		377CB764A6D82528B3C9A2D4 /* Quicksand_Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Quicksand_Bold.ttf; sourceTree = "<group>"; };
-		452CBED4CF12A390AD47ABD1 /* ScrambleZoomSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScrambleZoomSheet.swift; path = TwistyTimerApp/Sources/Views/ScrambleZoomSheet.swift; sourceTree = SOURCE_ROOT; };
-		4B3026B6B04545B60A451AC7 /* TimerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TimerView.swift; path = TwistyTimerApp/Sources/Views/TimerView.swift; sourceTree = SOURCE_ROOT; };
 		570EA94AF97878B7680D368D /* TwistyTimer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TwistyTimer.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		635DF1D21460651EB84A228C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		66FAFEA414213D5B4EBE71FF /* TopLayerCubeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TopLayerCubeView.swift; path = TwistyTimerApp/Sources/Components/TopLayerCubeView.swift; sourceTree = SOURCE_ROOT; };
-		68BE251A5BE000D59A379339 /* TimerTouchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TimerTouchView.swift; path = TwistyTimerApp/Sources/Components/TimerTouchView.swift; sourceTree = SOURCE_ROOT; };
-		6A24489C4993A36997F86B63 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SettingsView.swift; path = TwistyTimerApp/Sources/Views/SettingsView.swift; sourceTree = SOURCE_ROOT; };
-		7102B3DD1FE9823E1B312C0B /* ScramblePreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScramblePreviewView.swift; path = TwistyTimerApp/Sources/Components/ScramblePreviewView.swift; sourceTree = SOURCE_ROOT; };
-		739569B4B3FB26112FB1A79B /* StatsGraphView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StatsGraphView.swift; path = TwistyTimerApp/Sources/Views/StatsGraphView.swift; sourceTree = SOURCE_ROOT; };
-		8635355CCE0C03F78E949C8D /* ExportImportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ExportImportSheet.swift; path = TwistyTimerApp/Sources/Views/ExportImportSheet.swift; sourceTree = SOURCE_ROOT; };
-		8970C8EE7E31675A0A22F978 /* ThemeHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ThemeHelpers.swift; path = TwistyTimerApp/Sources/Components/ThemeHelpers.swift; sourceTree = SOURCE_ROOT; };
-		A9CCA3EEAEA37737850BEF3C /* AppViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppViewModel.swift; path = TwistyTimerApp/Sources/State/AppViewModel.swift; sourceTree = SOURCE_ROOT; };
-		AD9C8015B65E53135235CF82 /* AddTimeSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AddTimeSheet.swift; path = TwistyTimerApp/Sources/Views/AddTimeSheet.swift; sourceTree = SOURCE_ROOT; };
 		B19DC1D09445F20629D3D816 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		B49E68D50317859290E4705C /* TrainerPickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TrainerPickerSheet.swift; path = TwistyTimerApp/Sources/Views/TrainerPickerSheet.swift; sourceTree = SOURCE_ROOT; };
-		BD6AFD8583D24CFC2FFD8A7E /* PuzzlePickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PuzzlePickerSheet.swift; path = TwistyTimerApp/Sources/Views/PuzzlePickerSheet.swift; sourceTree = SOURCE_ROOT; };
-		E17CA2F8EB2D9142B6793D29 /* TimesListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TimesListView.swift; path = TwistyTimerApp/Sources/Views/TimesListView.swift; sourceTree = SOURCE_ROOT; };
+		635DF1D21460651EB84A228C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		704626656BCCEA0FE8A57E27 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		17F9ED33170BA681526E4457 /* Quicksand_Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Quicksand_Medium.ttf; sourceTree = "<group>"; };
+		377CB764A6D82528B3C9A2D4 /* Quicksand_Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Quicksand_Bold.ttf; sourceTree = "<group>"; };
 		E3141F802543B66183F08253 /* TwistyTimerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TwistyTimerApp.swift; path = TwistyTimerApp/Sources/App/TwistyTimerApp.swift; sourceTree = SOURCE_ROOT; };
-		E5A910170F0481C7A8F3A5D9 /* CategoryPickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CategoryPickerSheet.swift; path = TwistyTimerApp/Sources/Views/CategoryPickerSheet.swift; sourceTree = SOURCE_ROOT; };
-		EB99BE667D301A174F9BC2EE /* ThemePickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ThemePickerSheet.swift; path = TwistyTimerApp/Sources/Views/ThemePickerSheet.swift; sourceTree = SOURCE_ROOT; };
+		0355BEE80B8E73A1AF20A146 /* InspectionFeedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = InspectionFeedback.swift; path = TwistyTimerApp/Sources/Components/InspectionFeedback.swift; sourceTree = SOURCE_ROOT; };
+		7102B3DD1FE9823E1B312C0B /* ScramblePreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScramblePreviewView.swift; path = TwistyTimerApp/Sources/Components/ScramblePreviewView.swift; sourceTree = SOURCE_ROOT; };
+		8970C8EE7E31675A0A22F978 /* ThemeHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ThemeHelpers.swift; path = TwistyTimerApp/Sources/Components/ThemeHelpers.swift; sourceTree = SOURCE_ROOT; };
+		68BE251A5BE000D59A379339 /* TimerTouchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TimerTouchView.swift; path = TwistyTimerApp/Sources/Components/TimerTouchView.swift; sourceTree = SOURCE_ROOT; };
+		66FAFEA414213D5B4EBE71FF /* TopLayerCubeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TopLayerCubeView.swift; path = TwistyTimerApp/Sources/Components/TopLayerCubeView.swift; sourceTree = SOURCE_ROOT; };
 		F216AF22FEF65AED39B6418A /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppSettings.swift; path = TwistyTimerApp/Sources/State/AppSettings.swift; sourceTree = SOURCE_ROOT; };
+		A9CCA3EEAEA37737850BEF3C /* AppViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppViewModel.swift; path = TwistyTimerApp/Sources/State/AppViewModel.swift; sourceTree = SOURCE_ROOT; };
+		346B2366F7AB3B4C99B15D4D /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AboutView.swift; path = TwistyTimerApp/Sources/Views/AboutView.swift; sourceTree = SOURCE_ROOT; };
+		AD9C8015B65E53135235CF82 /* AddTimeSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AddTimeSheet.swift; path = TwistyTimerApp/Sources/Views/AddTimeSheet.swift; sourceTree = SOURCE_ROOT; };
+		141374B051BDF8FAAE83E0B3 /* AlgDetailSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AlgDetailSheet.swift; path = TwistyTimerApp/Sources/Views/AlgDetailSheet.swift; sourceTree = SOURCE_ROOT; };
+		118347D6BF2F0E77C50FC574 /* AlgListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AlgListView.swift; path = TwistyTimerApp/Sources/Views/AlgListView.swift; sourceTree = SOURCE_ROOT; };
+		E5A910170F0481C7A8F3A5D9 /* CategoryPickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CategoryPickerSheet.swift; path = TwistyTimerApp/Sources/Views/CategoryPickerSheet.swift; sourceTree = SOURCE_ROOT; };
+		091A30817BA0B2785A9CB6C7 /* ColorSchemeSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ColorSchemeSheet.swift; path = TwistyTimerApp/Sources/Views/ColorSchemeSheet.swift; sourceTree = SOURCE_ROOT; };
+		8635355CCE0C03F78E949C8D /* ExportImportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ExportImportSheet.swift; path = TwistyTimerApp/Sources/Views/ExportImportSheet.swift; sourceTree = SOURCE_ROOT; };
+		BD6AFD8583D24CFC2FFD8A7E /* PuzzlePickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PuzzlePickerSheet.swift; path = TwistyTimerApp/Sources/Views/PuzzlePickerSheet.swift; sourceTree = SOURCE_ROOT; };
 		F25A2B330C1632A7EE382549 /* RootContainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RootContainerView.swift; path = TwistyTimerApp/Sources/Views/RootContainerView.swift; sourceTree = SOURCE_ROOT; };
+		29FB0723516F0C09901AEE88 /* ScrambleHintsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScrambleHintsSheet.swift; path = TwistyTimerApp/Sources/Views/ScrambleHintsSheet.swift; sourceTree = SOURCE_ROOT; };
+		452CBED4CF12A390AD47ABD1 /* ScrambleZoomSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScrambleZoomSheet.swift; path = TwistyTimerApp/Sources/Views/ScrambleZoomSheet.swift; sourceTree = SOURCE_ROOT; };
+		6A24489C4993A36997F86B63 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SettingsView.swift; path = TwistyTimerApp/Sources/Views/SettingsView.swift; sourceTree = SOURCE_ROOT; };
+		234526CA447D5F35445E8063 /* SolveDetailSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SolveDetailSheet.swift; path = TwistyTimerApp/Sources/Views/SolveDetailSheet.swift; sourceTree = SOURCE_ROOT; };
+		739569B4B3FB26112FB1A79B /* StatsGraphView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StatsGraphView.swift; path = TwistyTimerApp/Sources/Views/StatsGraphView.swift; sourceTree = SOURCE_ROOT; };
+		EB99BE667D301A174F9BC2EE /* ThemePickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ThemePickerSheet.swift; path = TwistyTimerApp/Sources/Views/ThemePickerSheet.swift; sourceTree = SOURCE_ROOT; };
+		4B3026B6B04545B60A451AC7 /* TimerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TimerView.swift; path = TwistyTimerApp/Sources/Views/TimerView.swift; sourceTree = SOURCE_ROOT; };
+		E17CA2F8EB2D9142B6793D29 /* TimesListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TimesListView.swift; path = TwistyTimerApp/Sources/Views/TimesListView.swift; sourceTree = SOURCE_ROOT; };
+		B49E68D50317859290E4705C /* TrainerPickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TrainerPickerSheet.swift; path = TwistyTimerApp/Sources/Views/TrainerPickerSheet.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -85,11 +87,22 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		004036F861A043F4DFC8035E /* Frameworks */ = {
+		3C9D7F1ECE6B1C2C05B9A223 = {
 			isa = PBXGroup;
 			children = (
+				FDBDEEC77EA1DB023A30F615 /* TwistyTimerApp */,
+				004036F861A043F4DFC8035E /* Frameworks */,
+				5ADE8A4128725EB9150C196B /* Products */,
 			);
-			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		FDBDEEC77EA1DB023A30F615 /* TwistyTimerApp */ = {
+			isa = PBXGroup;
+			children = (
+				374173C041E02E3EE3784468 /* Sources */,
+				599A2585D9511D628119A6B3 /* Resources */,
+			);
+			path = TwistyTimerApp;
 			sourceTree = "<group>";
 		};
 		374173C041E02E3EE3784468 /* Sources */ = {
@@ -125,33 +138,6 @@
 			name = Sources;
 			sourceTree = "<group>";
 		};
-		3C9D7F1ECE6B1C2C05B9A223 = {
-			isa = PBXGroup;
-			children = (
-				FDBDEEC77EA1DB023A30F615 /* TwistyTimerApp */,
-				004036F861A043F4DFC8035E /* Frameworks */,
-				5ADE8A4128725EB9150C196B /* Products */,
-			);
-			sourceTree = "<group>";
-		};
-		599A2585D9511D628119A6B3 /* Resources */ = {
-			isa = PBXGroup;
-			children = (
-				B19DC1D09445F20629D3D816 /* Assets.xcassets */,
-				635DF1D21460651EB84A228C /* Info.plist */,
-				7DE47DB19542505BFED5A207 /* Fonts */,
-			);
-			path = Resources;
-			sourceTree = "<group>";
-		};
-		5ADE8A4128725EB9150C196B /* Products */ = {
-			isa = PBXGroup;
-			children = (
-				570EA94AF97878B7680D368D /* TwistyTimer.app */,
-			);
-			name = Products;
-			sourceTree = "<group>";
-		};
 		7DE47DB19542505BFED5A207 /* Fonts */ = {
 			isa = PBXGroup;
 			children = (
@@ -161,13 +147,30 @@
 			path = Fonts;
 			sourceTree = "<group>";
 		};
-		FDBDEEC77EA1DB023A30F615 /* TwistyTimerApp */ = {
+		599A2585D9511D628119A6B3 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
-				374173C041E02E3EE3784468 /* Sources */,
-				599A2585D9511D628119A6B3 /* Resources */,
+				B19DC1D09445F20629D3D816 /* Assets.xcassets */,
+				635DF1D21460651EB84A228C /* Info.plist */,
+				704626656BCCEA0FE8A57E27 /* PrivacyInfo.xcprivacy */,
+				7DE47DB19542505BFED5A207 /* Fonts */,
 			);
-			path = TwistyTimerApp;
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		004036F861A043F4DFC8035E /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		5ADE8A4128725EB9150C196B /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				570EA94AF97878B7680D368D /* TwistyTimer.app */,
+			);
+			name = Products;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -201,7 +204,7 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 1600;
-				LastUpgradeCheck = 2720;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					145470A375BA9AA09662E48F = {
 						CreatedOnToolsVersion = 16.0;
@@ -235,6 +238,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				EFCAEC5485A85D213467E48C /* Assets.xcassets in Resources */,
+				24BF0EA6F8647620700CD2B6 /* PrivacyInfo.xcprivacy in Resources */,
 				E9887006B8C473F6E3D4E7E9 /* Quicksand_Medium.ttf in Resources */,
 				E27BBE5A6CF62821ED795209 /* Quicksand_Bold.ttf in Resources */,
 			);
@@ -285,43 +289,15 @@
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
-				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
-				CLANG_WARN_BOOL_CONVERSION = YES;
-				CLANG_WARN_COMMA = YES;
-				CLANG_WARN_CONSTANT_CONVERSION = YES;
-				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
-				CLANG_WARN_EMPTY_BODY = YES;
-				CLANG_WARN_ENUM_CONVERSION = YES;
-				CLANG_WARN_INFINITE_RECURSION = YES;
-				CLANG_WARN_INT_CONVERSION = YES;
-				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
-				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
-				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
-				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
-				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
-				CLANG_WARN_STRICT_PROTOTYPES = YES;
-				CLANG_WARN_SUSPICIOUS_MOVE = YES;
-				CLANG_WARN_UNREACHABLE_CODE = YES;
-				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = GY7LWQBSTG;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
-				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
-				GCC_WARN_ABOUT_RETURN_TYPE = YES;
-				GCC_WARN_UNDECLARED_SELECTOR = YES;
-				GCC_WARN_UNINITIALIZED_AUTOS = YES;
-				GCC_WARN_UNUSED_FUNCTION = YES;
-				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
@@ -334,40 +310,12 @@
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
-				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
-				CLANG_WARN_BOOL_CONVERSION = YES;
-				CLANG_WARN_COMMA = YES;
-				CLANG_WARN_CONSTANT_CONVERSION = YES;
-				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
-				CLANG_WARN_EMPTY_BODY = YES;
-				CLANG_WARN_ENUM_CONVERSION = YES;
-				CLANG_WARN_INFINITE_RECURSION = YES;
-				CLANG_WARN_INT_CONVERSION = YES;
-				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
-				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
-				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
-				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
-				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
-				CLANG_WARN_STRICT_PROTOTYPES = YES;
-				CLANG_WARN_SUSPICIOUS_MOVE = YES;
-				CLANG_WARN_UNREACHABLE_CODE = YES;
-				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = GY7LWQBSTG;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				GCC_NO_COMMON_BLOCKS = YES;
-				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
-				GCC_WARN_ABOUT_RETURN_TYPE = YES;
-				GCC_WARN_UNDECLARED_SELECTOR = YES;
-				GCC_WARN_UNINITIALIZED_AUTOS = YES;
-				GCC_WARN_UNUSED_FUNCTION = YES;
-				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				SDKROOT = iphoneos;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_VERSION = 5.0;
 				VALIDATE_PRODUCT = YES;
@@ -381,6 +329,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 60;
+				DEVELOPMENT_TEAM = 93MVVMTGHK;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = TwistyTimerApp/Resources/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -389,7 +338,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 4.7.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.aricneto.twistytimer.ios;
+				PRODUCT_BUNDLE_IDENTIFIER = com.akopian.twistytimerport;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -406,6 +355,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 60;
+				DEVELOPMENT_TEAM = 93MVVMTGHK;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = TwistyTimerApp/Resources/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -414,7 +364,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 4.7.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.aricneto.twistytimer.ios;
+				PRODUCT_BUNDLE_IDENTIFIER = com.akopian.twistytimerport;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -427,20 +377,20 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		452AAB50DFD254F835E4A941 /* Build configuration list for PBXNativeTarget "TwistyTimer" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				5B88EAD902712E46E80CBBD6 /* Debug */,
-				FB624DD8FCE6597D818BFE5D /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
 		FCDBBF9CD8B2D1BDD09A97D5 /* Build configuration list for PBXProject "TwistyTimer" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				393195A78D1A00C4A1A3A581 /* Debug */,
 				51F2FFCAAA985AA2266B47B0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		452AAB50DFD254F835E4A941 /* Build configuration list for PBXNativeTarget "TwistyTimer" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5B88EAD902712E46E80CBBD6 /* Debug */,
+				FB624DD8FCE6597D818BFE5D /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -51,6 +51,8 @@ def generate():
     assets_ref_id = uid("REF_ASSETS")
     assets_bf_id = uid("BF_ASSETS")
     plist_ref_id = uid("REF_INFO_PLIST")
+    privacy_ref_id = uid("REF_PRIVACY_MANIFEST")
+    privacy_bf_id = uid("BF_PRIVACY_MANIFEST")
 
     font_refs = []
     font_bfs = []
@@ -91,6 +93,7 @@ def generate():
     for bf_id, ref_id, name in swift_bfs:
         out.append(f"\t\t{bf_id} /* {name} in Sources */ = {{isa = PBXBuildFile; fileRef = {ref_id} /* {name} */; }};")
     out.append(f"\t\t{assets_bf_id} /* Assets.xcassets in Resources */ = {{isa = PBXBuildFile; fileRef = {assets_ref_id} /* Assets.xcassets */; }};")
+    out.append(f"\t\t{privacy_bf_id} /* PrivacyInfo.xcprivacy in Resources */ = {{isa = PBXBuildFile; fileRef = {privacy_ref_id} /* PrivacyInfo.xcprivacy */; }};")
     for bf_id, ref_id, fname in font_bfs:
         out.append(f"\t\t{bf_id} /* {fname} in Resources */ = {{isa = PBXBuildFile; fileRef = {ref_id} /* {fname} */; }};")
     out.append(f"\t\t{pkg_build_file_id} /* TwistyTimerCore in Frameworks */ = {{isa = PBXBuildFile; productRef = {pkg_prod_id} /* TwistyTimerCore */; }};")
@@ -101,6 +104,7 @@ def generate():
     out.append(f"\t\t{product_ref_id} /* TwistyTimer.app */ = {{isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TwistyTimer.app; sourceTree = BUILT_PRODUCTS_DIR; }};")
     out.append(f"\t\t{assets_ref_id} /* Assets.xcassets */ = {{isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = \"<group>\"; }};")
     out.append(f"\t\t{plist_ref_id} /* Info.plist */ = {{isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = \"<group>\"; }};")
+    out.append(f"\t\t{privacy_ref_id} /* PrivacyInfo.xcprivacy */ = {{isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = \"<group>\"; }};")
     for ref_id, fname in font_refs:
         out.append(f"\t\t{ref_id} /* {fname} */ = {{isa = PBXFileReference; lastKnownFileType = file; path = {fname}; sourceTree = \"<group>\"; }};")
     for ref_id, rel, name in swift_refs:
@@ -163,6 +167,7 @@ def generate():
 \t\t\tchildren = (
 \t\t\t\t{assets_ref_id} /* Assets.xcassets */,
 \t\t\t\t{plist_ref_id} /* Info.plist */,
+\t\t\t\t{privacy_ref_id} /* PrivacyInfo.xcprivacy */,
 \t\t\t\t{fonts_group_id} /* Fonts */,
 \t\t\t);
 \t\t\tpath = Resources;
@@ -252,6 +257,7 @@ def generate():
 \t\t\tbuildActionMask = 2147483647;
 \t\t\tfiles = (
 \t\t\t\t{assets_bf_id} /* Assets.xcassets in Resources */,
+\t\t\t\t{privacy_bf_id} /* PrivacyInfo.xcprivacy in Resources */,
 {font_res_entries}
 \t\t\t);
 \t\t\trunOnlyForDeploymentPostprocessing = 0;
@@ -320,6 +326,7 @@ def generate():
 \t\t\t\tASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 \t\t\t\tCODE_SIGN_STYLE = Automatic;
 \t\t\t\tCURRENT_PROJECT_VERSION = 60;
+\t\t\t\tDEVELOPMENT_TEAM = 93MVVMTGHK;
 \t\t\t\tGENERATE_INFOPLIST_FILE = NO;
 \t\t\t\tINFOPLIST_FILE = TwistyTimerApp/Resources/Info.plist;
 \t\t\t\tIPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -328,7 +335,7 @@ def generate():
 \t\t\t\t\t"@executable_path/Frameworks",
 \t\t\t\t);
 \t\t\t\tMARKETING_VERSION = 4.7.0;
-\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.aricneto.twistytimer.ios;
+\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.akopian.twistytimerport;
 \t\t\t\tPRODUCT_NAME = "$(TARGET_NAME)";
 \t\t\t\tSUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 \t\t\t\tSUPPORTS_MACCATALYST = NO;

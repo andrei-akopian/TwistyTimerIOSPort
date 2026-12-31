@@ -50,6 +50,11 @@ The core package uses Swift Package Manager and can be tested independently:
 swift test --package-path TwistyTimerCore
 ```
 
+## Privacy
+
+See [`PRIVACY.md`](PRIVACY.md) for what the app stores locally and how
+user-initiated exports and sharing work.
+
 ## Project layout
 
 - `TwistyTimerApp/` — SwiftUI app and app state
